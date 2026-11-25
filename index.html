@@ -2382,13 +2382,14 @@
       + (isRude ? 'background:#1a0a0a;border:1px solid rgba(255,80,80,0.2);' : 'background:#0a1a15;border:1px solid rgba(94,231,176,0.2);');
     card.innerHTML = `
       <div style="margin-bottom:10px">${robotSVG().replace('<svg ', '<svg width="48" height="56" ')}</div>
-      <div style="font-size:14px;line-height:1.6;color:var(--text,#e8efe4);margin-bottom:20px">${text}</div>
+      <div id="_greetText" style="font-size:14px;line-height:1.6;color:var(--text,#e8efe4);margin-bottom:20px"></div>
       <button onclick="this.closest('div[style*=fixed]').remove()" style="padding:10px 28px;border-radius:10px;border:0;font-weight:700;font-size:13px;cursor:pointer;${isRude ? 'background:#ff5050;color:#fff' : 'background:var(--green,#5EE7B0);color:#04120c'}">
         ${isRude ? "Alright, I'm on it 🙄" : "Let's go! 🚀"}
       </button>
     `;
     overlay.appendChild(card);
     document.body.appendChild(overlay);
+    card.querySelector('#_greetText').textContent = text;
     requestAnimationFrame(() => { overlay.style.opacity = '1'; card.style.transform = 'scale(1)'; });
   }
 
@@ -2488,7 +2489,7 @@
         }
       });
       if (error) throw error;
-      if (reply) reply.innerHTML = res.reply || 'No answer.';
+      if (reply) reply.textContent = res.reply || 'No answer.';
       if (fRobot) { fRobot.classList.remove('thinking'); fRobot.classList.add('happy'); setTimeout(() => fRobot.classList.remove('happy'), 700); }
     } catch(e) {
       if (reply) reply.textContent = 'Robot offline: ' + (e.message || e);
@@ -3394,7 +3395,7 @@
       });
       if (error) throw error;
       window._robotLast = res.reply || res.error || 'No answer.';
-      out.innerHTML = window._robotLast;
+      out.textContent = window._robotLast;
       if (aRobot) { aRobot.classList.remove('thinking'); aRobot.classList.add('happy'); setTimeout(() => aRobot.classList.remove('happy'), 700); }
     } catch (e) {
       out.textContent = 'Robot offline: ' + (e.message || e);
@@ -4070,10 +4071,11 @@
       const click = editable ? `onclick="editTextCell(event,'${r.id}','${c.id}')"` : '';
       return `<td><div class="cell" ${click} style="${editable?'':'cursor:default'}">${disp}</div></td>`;
     }
-    // text
+    // text — clamp to 3 lines in the table, full text shows on click/edit
     const disp = val ? escapeHtml(val).replace(/\n/g,'<br>') : `<span class="cell-empty">—</span>`;
     const click = editable ? `onclick="editTextCell(event,'${r.id}','${c.id}')"` : '';
-    return `<td><div class="cell" ${click} style="${editable?'':'cursor:default'}">${disp}</div></td>`;
+    const clamp = val ? 'style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-height:4.2em;line-height:1.4"' : '';
+    return `<td><div class="cell" ${click} style="${editable?'':'cursor:default'}"><div ${clamp}>${disp}</div></div></td>`;
   }
   function truncate(s, n=22) { s = String(s); return s.length > n ? s.slice(0,n) + '…' : s; }
   // Render one entry which may be: [label](url) markdown link, a bare URL, or plain text
