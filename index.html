@@ -520,31 +520,6 @@
   }
   #floatRobotBubble.angry::after { border-top-color: var(--red); }
 
-  #moklesIntroCard {
-    position: fixed; z-index: 9999; top: 50%; left: 50%;
-    transform: translate(-50%, -50%) scale(0.9);
-    background: var(--card); color: var(--text); border-radius: 16px;
-    padding: 28px 24px 20px; max-width: 320px; width: 90%;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
-    text-align: center; opacity: 0;
-    transition: opacity 0.4s ease, transform 0.4s ease;
-    font-family: var(--font-ui);
-  }
-  #moklesIntroCard.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  #moklesIntroCard .mic-emoji { font-size: 48px; margin-bottom: 12px; }
-  #moklesIntroCard .mic-name { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
-  #moklesIntroCard .mic-body { font-size: 14px; line-height: 1.5; opacity: 0.85; margin-bottom: 18px; }
-  #moklesIntroCard .mic-dismiss {
-    display: inline-block; padding: 8px 24px; border-radius: 8px;
-    background: var(--accent); color: #fff; font-weight: 700; font-size: 13px;
-    cursor: pointer; border: none;
-  }
-  #moklesIntroOverlay {
-    position: fixed; z-index: 9998; inset: 0;
-    background: rgba(0,0,0,0.5); opacity: 0;
-    transition: opacity 0.4s ease;
-  }
-  #moklesIntroOverlay.show { opacity: 1; }
 
   /* Admin corner robot + summary panel */
   #adminRobot {
@@ -2527,20 +2502,6 @@
       document.getElementById('userBadge').textContent = '✂️ ' + editorName();
       // Start the float robot for editors (clickable for quick questions)
       setTimeout(() => startFloatRobot(), 1500);
-      // One-time Mr. Mokles intro card
-      try {
-        const lastShown = parseInt(localStorage.getItem('mokles_intro_last') || '0');
-        const threeDays = 3 * 24 * 60 * 60 * 1000;
-        if (Date.now() - lastShown > threeDays) {
-          setTimeout(() => {
-            const ov = document.createElement('div'); ov.id = 'moklesIntroOverlay'; document.body.appendChild(ov);
-            const card = document.createElement('div'); card.id = 'moklesIntroCard';
-            card.innerHTML = `<div class="mic-emoji">🤖</div><div class="mic-name">মি. মোকলেস</div><div class="mic-body">তোর নতুন AI boss. এখন থেকে আমি তোর উপর নজর রাখব.</div><button class="mic-dismiss" onclick="document.getElementById('moklesIntroCard').remove();document.getElementById('moklesIntroOverlay').remove();try{localStorage.setItem('mokles_intro_last',String(Date.now()))}catch(e){}">ঠিক আছে</button>`;
-            document.body.appendChild(card);
-            requestAnimationFrame(() => { ov.classList.add('show'); card.classList.add('show'); });
-          }, 2200);
-        }
-      } catch(e) {}
       document.getElementById('financeTab').style.display = 'none';
       document.getElementById('clientsTab').style.display = 'none';
       if (leadsTab) leadsTab.style.display = 'none';
