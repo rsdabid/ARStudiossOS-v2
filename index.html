@@ -2263,110 +2263,6 @@
   function isClient() { return session && session.role === 'client'; }
   function editorName() { return session && session.editorName ? session.editorName : ''; }
   function clientName() { return session && session.clientName ? session.clientName : ''; }
-  // ===== Robot login greeting (AI-powered) =====
-  async function robotLoginGreeting() {
-    const pk = activePeriodKey();
-    let greetPrompt, greetRole;
-    const lsKey = 'rb_lastGreet_' + (editorName() || clientName() || 'admin');
-    const lastGreet = localStorage.getItem(lsKey);
-    const daysSinceLast = lastGreet ? Math.floor((Date.now() - Number(lastGreet)) / 86400000) : 999;
-
-    if (isEditor()) {
-      const myName = editorName();
-      const myRows = data.rows.filter(r => (r.period || currentPeriodKey()) === pk && r.editor === myName);
-      const active = myRows.filter(r => r.status && r.status !== 'Done');
-      const done = myRows.filter(r => r.status === 'Done');
-      const urgent = active.filter(r => r.deadline).sort((a,b) => a.deadline.localeCompare(b.deadline));
-      const urgentName = urgent.length ? (urgent[0].rawFile || 'a project') : null;
-      const urgentDl = urgent.length ? urgent[0].deadline : null;
-      const daysLeft = urgentDl ? Math.ceil((new Date(urgentDl+'T23:59:59') - new Date())/(1000*60*60*24)) : null;
-
-      const hasOverdue = daysLeft !== null && daysLeft <= 1;
-
-      if (!hasOverdue && daysSinceLast < 2) return;
-
-      greetRole = 'editor';
-      let situation = `Editor "${myName}": ${active.length} active, ${done.length} done.`;
-      if (hasOverdue) situation += ` "${urgentName}" is DUE TODAY or OVERDUE!`;
-      else if (hasUrgent) situation += ` "${urgentName}" due in ${daysLeft} days.`;
-      if (noWork) situation += ' No active work!';
-      if (doingGood) situation += ' Crushing it this period!';
-      greetPrompt = situation + '\n\n1-2 SHORT sentences. Welcoming + Bangla swearing (হারামি, ভোদাই, বাল, মাদারচোদ, ভোসড়ি কে, গান্ডু — uncensored. শালা ONLY for Sifat). Reference their situation. If overdue, roast hard. If doing good, hype them.';
-
-    } else if (isClient()) {
-      const cName = clientName();
-      const myRows = data.rows.filter(r => (r.period || currentPeriodKey()) === pk && r.client === cName);
-      const inReview = myRows.filter(r => r.status === 'Client Review').length;
-      const inProgress = myRows.filter(r => r.status === 'In Progress' || r.status === 'Assigned').length;
-      const done = myRows.filter(r => r.status === 'Done').length;
-
-      if (inReview === 0 && daysSinceLast < 2) return;
-
-      greetRole = 'admin';
-      greetPrompt = `Client "${cName}": ${inReview} to review, ${inProgress} in progress, ${done} done.`;
-      if (inReview > 0) greetPrompt += ' Remind them to check reviews!';
-      greetPrompt += '\n\n1 SHORT sentence. Friendly, professional.';
-
-    } else if (isAdmin()) {
-      const rows = data.rows.filter(r => (r.period || currentPeriodKey()) === pk);
-      const active = rows.filter(r => r.status && r.status !== 'Done').length;
-      const done = rows.filter(r => r.status === 'Done').length;
-      const overdue = rows.filter(r => r.deadline && r.status !== 'Done' && new Date(r.deadline+'T23:59:59') < new Date()).length;
-
-      greetRole = 'admin';
-      greetPrompt = `Admin login. ${active} active, ${done} done, ${overdue} overdue. 1-sentence status. Flag overdue if any.`;
-    } else {
-      return;
-    }
-
-    try { localStorage.setItem(lsKey, String(Date.now())); } catch(e) {}
-
-    try {
-      // For editors, include other editors' scores for jealousy
-      let greetCrmData = null;
-      if (isEditor()) {
-        const pk = activePeriodKey();
-        const allRows = data.rows.filter(r => (r.period || currentPeriodKey()) === pk && r.editor);
-        const otherEditors = {};
-        allRows.forEach(r => {
-          if (r.editor === editorName()) return;
-          if (!otherEditors[r.editor]) otherEditors[r.editor] = { done: 0, active: 0, points: 0 };
-          if (r.status === 'Done') { otherEditors[r.editor].done++; otherEditors[r.editor].points += (r.points != null ? Number(r.points) : 0); }
-          else otherEditors[r.editor].active++;
-        });
-        greetCrmData = { otherEditors };
-      }
-      const { data: res, error } = await db.functions.invoke('ai-robot', {
-        body: { message: greetPrompt, role: greetRole, crmData: greetCrmData }
-      });
-      if (error) throw error;
-      const reply = res.reply || res.error;
-      if (reply) showLoginGreeting(reply, isEditor());
-    } catch(e) {
-      console.warn('Robot greeting failed:', e);
-      // Fallback: show a static message
-      if (isEditor()) showLoginGreeting("Get to work, " + editorName() + "! Those deadlines ain't gonna meet themselves 💪", true);
-    }
-  }
-
-  function showLoginGreeting(text, isRude) {
-    const overlay = document.createElement('div');
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(4,18,12,0.85);backdrop-filter:blur(8px);opacity:0;transition:opacity 0.4s';
-    const card = document.createElement('div');
-    card.style.cssText = 'max-width:420px;padding:32px 28px;border-radius:20px;text-align:center;transform:scale(0.8);transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1);'
-      + (isRude ? 'background:#1a0a0a;border:1px solid rgba(255,80,80,0.2);' : 'background:#0a1a15;border:1px solid rgba(94,231,176,0.2);');
-    card.innerHTML = `
-      <div style="margin-bottom:10px">${robotSVG().replace('<svg ', '<svg width="48" height="56" ')}</div>
-      <div id="_greetText" style="font-size:14px;line-height:1.6;color:var(--text,#e8efe4);margin-bottom:20px"></div>
-      <button onclick="this.closest('div[style*=fixed]').remove()" style="padding:10px 28px;border-radius:10px;border:0;font-weight:700;font-size:13px;cursor:pointer;${isRude ? 'background:#ff5050;color:#fff' : 'background:var(--green,#5EE7B0);color:#04120c'}">
-        ${isRude ? "Alright, I'm on it 🙄" : "Let's go! 🚀"}
-      </button>
-    `;
-    overlay.appendChild(card);
-    document.body.appendChild(overlay);
-    card.querySelector('#_greetText').textContent = text;
-    requestAnimationFrame(() => { overlay.style.opacity = '1'; card.style.transform = 'scale(1)'; });
-  }
 
   // ===== Editor Robot Mini-Panel =====
   const _ER_MAX_MSGS = 5;
@@ -2397,7 +2293,7 @@
     const presetBtns = _ER_PRESETS.map((p,i) => `<div class="er-preset" onclick="editorRobotAsk(_ER_PRESETS[${i}].q)">${p.label}</div>`).join('');
     panel.innerHTML = `
       <div class="er-header">
-        <span>🤖 মি. মোকলেস</span>
+        <span>🤖 Mr. Mokles</span>
         <span class="er-close" onclick="document.getElementById('editorRobotPanel').classList.remove('show')">✕</span>
       </div>
       <div class="er-body">
@@ -2535,8 +2431,6 @@
     switchPage(startPage);
     startAutoRefresh();
     maybeAutoBackupOnPeriodStart();
-    // AI robot greeting on login
-    robotLoginGreeting();
   }
   function switchPage(page) {
     if (page === 'finance' && !isAdmin()) return;
