@@ -1970,7 +1970,7 @@
       data.lastRolloverFor = s.last_rollover_for || null;
       data.priorityClients = s.priority_clients || [];
       data.defaultSalaries = (s.default_salaries && s.default_salaries.length) ? s.default_salaries : JSON.parse(JSON.stringify(DEFAULT_DATA.defaultSalaries));
-      data.editorAvatars = (s.rates && s.rates._avatars) || {};
+      data.editorAvatars = { ...((s.rates && s.rates._avatars) || {}) };
 
       // Period settings → per-period maps
       data.monthRates = {};
@@ -1979,14 +1979,21 @@
       data.profitOverride = {};
       data.profitNote = {};
       data.notes = {};
+      const avatarRows = {};
       (rPeriod.data || []).forEach(ps => {
         const pk = ps.period;
+        if (String(pk).startsWith(AVATAR_PREFIX)) { avatarRows[pk.slice(AVATAR_PREFIX.length)] = ps.notes || null; return; }
         if (ps.month_rate != null) data.monthRates[pk] = Number(ps.month_rate);
         if (ps.taka_revenue != null) data.takaRevenue[pk] = Number(ps.taka_revenue);
         if (ps.profit_override != null) data.profitOverride[pk] = Number(ps.profit_override);
         if (ps.profit_note != null) data.profitNote[pk] = ps.profit_note;
         if (ps.notes != null) data.notes[pk] = ps.notes;
       });
+      // Per-person rows win over the old shared copy; copy any old-only photos into their own rows once
+      const legacyOnly = Object.keys(data.editorAvatars).filter(n => !(n in avatarRows));
+      Object.assign(data.editorAvatars, avatarRows);
+      Object.keys(data.editorAvatars).forEach(n => { if (!data.editorAvatars[n]) delete data.editorAvatars[n]; });
+      if (legacyOnly.length) migrateLegacyAvatars(legacyOnly);
 
       // Columns
       data.columns = (rCols.data || []).map(r => {
@@ -2093,16 +2100,7 @@
       const sMap = { adminPass:'admin_pass', editorPass:'editor_pass', split:'split',
                      pointTiers:'point_tiers', rates:'rates', lastRolloverFor:'last_rollover_for',
                      priorityClients:'priority_clients', defaultSalaries:'default_salaries' };
-      // editorAvatars is stored inside the rates JSONB column (no schema change needed)
       if (!data.rates) data.rates = {};
-      // Only write photos when this tab changed them; otherwise keep whatever the server has
-      if (JSON.stringify(data.editorAvatars || {}) !== JSON.stringify(_lastSaved.editorAvatars || {})) {
-        data.rates._avatars = { ...((_lastSaved.rates || {})._avatars || {}), ...(data.editorAvatars || {}) };
-        Object.keys((_lastSaved.editorAvatars || {})).forEach(n => { if (!(n in (data.editorAvatars || {}))) delete data.rates._avatars[n]; });
-        data.editorAvatars = { ...data.rates._avatars };
-      } else {
-        data.rates._avatars = (_lastSaved.rates || {})._avatars || data.editorAvatars || {};
-      }
       const sChanged = {};
       let hasSC = false;
       for (const [jsK, dbK] of Object.entries(sMap)) {
@@ -2428,11 +2426,17 @@
           if (nw[dbK] !== undefined && JSON.stringify(data[jsK]) !== JSON.stringify(nw[dbK])) { data[jsK] = nw[dbK]; changed = true; }
         }
         if (changed && data.rates && data.rates.cardRates) data.monthCardRates = { ...data.rates.cardRates };
-        if (data.rates && data.rates._avatars) data.editorAvatars = { ...data.rates._avatars };
       }
       break;
     }
     case 'period_settings': {
+      if (nw && String(nw.period).startsWith(AVATAR_PREFIX)) {
+        const name = nw.period.slice(AVATAR_PREFIX.length);
+        if (!data.editorAvatars) data.editorAvatars = {};
+        if (nw.notes) data.editorAvatars[name] = nw.notes; else delete data.editorAvatars[name];
+        changed = true;
+        break;
+      }
       if ((eventType === 'INSERT' || eventType === 'UPDATE') && nw) {
         const pk = nw.period;
         if (!data.monthRates) data.monthRates = {};
@@ -3121,11 +3125,26 @@
     else if (sort === 'revenue') rows.sort((a,b) => (Number(b.revenue)||0) - (Number(a.revenue)||0));
     return rows;
   }
+  const AVATAR_PREFIX = 'avatar:';
+  async function saveAvatarRow(name, image) {
+    const { error } = await db.from('period_settings').upsert(
+      [{ period: AVATAR_PREFIX + name, notes: image || null, updated_at: new Date().toISOString() }], { onConflict: 'period' });
+    if (error) { showError('Photo save failed: ' + error.message); return false; }
+    return true;
+  }
+  async function migrateLegacyAvatars(names) {
+    for (const n of names) { if (data.editorAvatars[n]) await saveAvatarRow(n, data.editorAvatars[n]); }
+  }
+  function myPhotoName() { return isEditor() ? editorName() : null; }
   function setSidebarUser(name) {
     const el = document.getElementById('userBadge');
     if (!el) return;
-    el.innerHTML = editorAvatar(name || '?', 30);
-    el.title = name || '';
+    const mine = myPhotoName();
+    const needsPhoto = mine && !(data.editorAvatars || {})[mine];
+    el.innerHTML = `<span style="position:relative;display:inline-flex">${editorAvatar(name || '?', 30)}${needsPhoto ? '<span style="position:absolute;right:-3px;bottom:-3px;width:14px;height:14px;border-radius:50%;background:var(--green);color:#052e20;font-size:11px;font-weight:800;line-height:14px;text-align:center;border:2px solid var(--surface)">+</span>' : ''}</span>`;
+    el.title = mine ? 'Change your photo' : (name || '');
+    el.style.cursor = mine ? 'pointer' : 'default';
+    el.onclick = mine ? () => openAvatarUpload(mine) : null;
   }
   function editorAvatar(name, size, color) {
     size = size || 32; color = color || 'var(--green)';
@@ -3166,8 +3185,11 @@
     if (removeBtn) {
       removeBtn.onclick = async () => {
         if (!data.editorAvatars) data.editorAvatars = {};
+        overlay.remove();
+        if (!(await saveAvatarRow(editorName, null))) return;
         delete data.editorAvatars[editorName];
-        overlay.remove(); renderAll(); await saveData(); showToast('Photo removed');
+        if (_lastSaved && _lastSaved.editorAvatars) delete _lastSaved.editorAvatars[editorName];
+        renderAll(); showToast('Photo removed');
       };
     }
     const fileInput = overlay.querySelector('#avFileInput');
@@ -3232,9 +3254,12 @@
             ctx.drawImage(img, sx, sy, sSize, sSize, 0, 0, outSize, outSize);
             const compressed = canvas.toDataURL('image/jpeg', 0.7);
             if (!data.editorAvatars) data.editorAvatars = {};
+            overlay.remove();
+            if (!(await saveAvatarRow(editorName, compressed))) return;
             data.editorAvatars[editorName] = compressed;
-            overlay.remove(); renderAll(); await saveData();
-            showToast('Profile picture saved');
+            if (_lastSaved) { _lastSaved.editorAvatars = { ...(_lastSaved.editorAvatars || {}), [editorName]: compressed }; }
+            renderAll();
+            showToast('Profile picture saved — everyone can see it now');
           };
         };
         img.src = ev.target.result;
