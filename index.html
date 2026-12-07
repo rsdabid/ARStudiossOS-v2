@@ -2598,6 +2598,14 @@
     showEditorLogin(); showClientLogin();
   }
   function isAdmin() { return session && session.role === 'admin'; }
+  function isFreelanceName(n) { return /freelanc/i.test(n || ''); }
+  function isFreelanceRow(r) { return !!r.freelanceEditor || isFreelanceName(r.editor); }
+  function freelanceGroupName(pk) {
+    const names = [];
+    (teamsFor(pk) || []).forEach(t => { if (t.leader) names.push(t.leader); (t.members || []).forEach(m => names.push(m)); });
+    (individualsFor(pk) || []).forEach(m => names.push(m));
+    return names.find(isFreelanceName) || null;
+  }
   function foodOnlyMode() { return session && session.role === 'admin' && session.foodOnly === true; }
   function leadsOnlyMode() { return session && session.role === 'admin' && session.leadsOnly === true; }
   function pmOnlyMode() { return session && session.role === 'admin' && session.pmOnly === true; }
@@ -4141,8 +4149,9 @@
     (pIndivs || []).forEach(m => teamColor[m] = '#8aa3b0');
 
     let html = '';
-    editorOrder.forEach(name => {
-      const myRows = allRows.filter(r => r.editor === name && filterRow(r));
+    const flGroup = editorOrder.find(isFreelanceName) || null;
+    editorOrder.filter(n => !isFreelanceName(n)).forEach(name => {
+      const myRows = allRows.filter(r => r.editor === name && !r.freelanceEditor && filterRow(r));
       const doneRows = myRows.filter(r => r.status === 'Done');
       const inProgressRows = myRows.filter(r => r.status !== 'Done');
       const totalRev = doneRows.reduce((s,r) => s + (Number(r.revenue)||0), 0);
@@ -4229,7 +4238,8 @@
     </div>`;
 
     // Freelance section — very bottom of the Editors page
-    const freelanceRows = allRows.filter(r => r.freelanceEditor && filterRow(r));
+    const flFilter = r => (!fStatus || r.status === fStatus) && (!fEditor || isFreelanceName(fEditor) || r.editor === fEditor);
+    const freelanceRows = allRows.filter(r => isFreelanceRow(r) && flFilter(r));
     if (freelanceRows.length > 0 || isAdmin()) {
       const flDoneRev = freelanceRows.filter(r => r.status === 'Done').reduce((s,r) => s + (Number(r.revenue)||0), 0);
       const flTaka = freelanceRows.filter(r => r.freelanceCurrency !== 'usd').reduce((s,r) => s + (Number(r.freelanceCost)||0), 0);
@@ -4256,7 +4266,7 @@
           <div style="display:flex;align-items:center;gap:12px">
             <div class="client-avatar" style="background:#9333ea;color:#fff">FL</div>
             <div>
-              <div style="font-size:16px;font-weight:700;color:var(--text);font-family:var(--font-display);letter-spacing:-0.01em">Freelance Projects</div>
+              <div style="font-size:16px;font-weight:700;color:var(--text);font-family:var(--font-display);letter-spacing:-0.01em">${escapeHtml(flGroup || 'Freelance')}</div>
               <div style="font-size:11px;color:var(--text-muted);margin-top:2px">${freelanceRows.length} project${freelanceRows.length===1?'':'s'} · Cost: ${costLabel}</div>
             </div>
           </div>
@@ -4275,7 +4285,7 @@
       freelanceRows.forEach((r, idx) => {
         const num = `<td><div class="cell row-num">${idx + 1}</div></td>`;
         const cells = cols.map(c => {
-          if (c.id === 'editor') return `<td><div class="cell" ${flClick(r)}color:#c084fc;font-weight:600">${escapeHtml(r.freelanceEditor||'')}</div></td>`;
+          if (c.id === 'editor') return `<td><div class="cell" ${flClick(r)}color:#c084fc;font-weight:600">${r.freelanceEditor ? escapeHtml(r.freelanceEditor) : (isAdmin() ? '<span style="color:var(--text-muted);font-style:italic;font-weight:400">Add name</span>' : '')}</div></td>`;
           const cell = renderCell(r, c);
           return c.id === 'revenue' ? cell + flCostCell(r) : cell;
         }).join('') + (hasRevCol ? '' : flCostCell(r));
@@ -5008,7 +5018,7 @@
       (isAdmin() ? `<div class="dropdown-divider"></div><div class="dropdown-item" onclick="assignFreelance('${rowId}')" style="color:#c084fc"><span style="font-size:14px;margin-right:6px">🧑‍💻</span>Freelance</div><div class="dropdown-add" onclick="newEditorWithTeam('${rowId}')">＋ Add new editor</div>` : '');
     document.body.appendChild(menu); positionMenu(menu, e); openMenu = menu;
   }
-  async function assignEditor(rowId, name) { const r = data.rows.find(x => x.id === rowId); if (!r) return; pushUndo(); r.editor = name||null; if (r.freelanceEditor) { syncFreelanceExpense(r, true); r.freelanceEditor = null; r.freelanceCost = null; r.freelanceCurrency = null; } closeMenus(); renderActiveCRM(); await saveData(); }
+  async function assignEditor(rowId, name) { const r = data.rows.find(x => x.id === rowId); if (!r) return; pushUndo(); r.editor = name||null; if (r.freelanceEditor && !isFreelanceName(name)) { syncFreelanceExpense(r, true); r.freelanceEditor = null; r.freelanceCost = null; r.freelanceCurrency = null; } closeMenus(); renderActiveCRM(); await saveData(); }
   // One salary expense per freelance project, id-linked so edits update it in place
   function syncFreelanceExpense(r, remove) {
     const pk = r.period || activePeriodKey();
@@ -5072,7 +5082,7 @@
         });
         data.rows.push(r);
       }
-      r.editor = null;
+      r.editor = freelanceGroupName(r.period || activePeriodKey());
       r.freelanceEditor = name;
       r.freelanceCost = cost;
       r.freelanceCurrency = cur;
@@ -5426,12 +5436,12 @@
     const pk = activePeriodKey();
     // Use the ROSTER as it was for THIS period, not the current live roster
     const periodTeams = teamsFor(pk);
-    const periodEditors = allEditorsFor(pk);
+    const periodEditors = allEditorsFor(pk).filter(e => !isFreelanceName(e));
     const editorPoints = {}, teamPoints = {};
     periodTeams.forEach(t => teamPoints[t.id] = 0);
     periodEditors.forEach(e => editorPoints[e] = 0);
     data.rows.filter(r => (r.period || currentPeriodKey()) === pk && r.status === 'Done').forEach(r => {
-      if (!r.editor) return;
+      if (!r.editor || isFreelanceRow(r)) return;
       const pts = (r.points!=null) ? Number(r.points) : pointsFromRevenue(r.revenue);
       if (editorPoints[r.editor]==null) editorPoints[r.editor] = 0;
       editorPoints[r.editor] += pts;
@@ -5518,13 +5528,13 @@
     }
 
     periodTeams.forEach(t => {
-      const eds = t.members.map(m => ({ name:m, points:editorPoints[m]||0, leader: m===t.leader })).sort((a,b) => b.points - a.points);
+      const eds = t.members.filter(m => !isFreelanceName(m)).map(m => ({ name:m, points:editorPoints[m]||0, leader: m===t.leader })).sort((a,b) => b.points - a.points);
       const c = teamColor[t.id] || { main:'#5EE7B0', soft:'rgba(94,231,176,0.08)', border:'rgba(94,231,176,0.3)' };
       html += renderEditorGroup(t.name, eds, c);
     });
 
     const pIndivs = individualsFor(pk);
-    const indivs = (pIndivs || []).map(m => ({ name:m, points:editorPoints[m]||0, leader:false })).sort((a,b) => b.points - a.points);
+    const indivs = (pIndivs || []).filter(m => !isFreelanceName(m)).map(m => ({ name:m, points:editorPoints[m]||0, leader:false })).sort((a,b) => b.points - a.points);
     if (indivs.length) {
       html += renderEditorGroup('Individuals', indivs, indivColor);
     }
