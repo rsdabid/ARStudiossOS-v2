@@ -4410,7 +4410,7 @@
       const entries = parseLinks(val);
       let disp;
       if (entries.length) {
-        disp = '<div class="links-stack">' + entries.map(l => renderLinkEntry(l)).join('') + '</div>';
+        disp = '<div class="links-stack">' + entries.map(l => renderLinkEntry(l, c.id)).join('') + '</div>';
       } else {
         disp = `<span class="cell-empty">${c.id === 'rawFile' ? 'Add project' : 'Add link or text'}</span>`;
       }
@@ -4432,22 +4432,25 @@
   }
   function truncate(s, n=22) { s = String(s); return s.length > n ? s.slice(0,n) + '…' : s; }
   // Render one entry which may be: [label](url) markdown link, a bare URL, or plain text
-  function renderLinkEntry(entry) {
+  function renderLinkEntry(entry, colId) {
     entry = String(entry).trim();
     if (!entry) return '';
+    const isRaw = colId === 'rawFile';
     // Markdown-style link: [label](url)
     const md = entry.match(/^\[([^\]]*)\]\(([^)]+)\)$/);
     if (md) {
       const label = md[1].trim() || md[2].trim();
       const url = md[2].trim();
+      if (isRaw) return `<a href="${escapeAttr(linkify(url))}" target="_blank" style="color:var(--text);text-decoration:none;font-size:13px" onclick="event.stopPropagation()">${escapeHtml(label)}</a>`;
       return `<a href="${escapeAttr(linkify(url))}" target="_blank" class="cell-link" onclick="event.stopPropagation()">🔗 ${escapeHtml(truncate(label))}</a>`;
     }
     // Bare URL (starts with http/https or looks like a domain)
     if (/^https?:\/\//i.test(entry) || /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(entry)) {
+      if (isRaw) return `<a href="${escapeAttr(linkify(entry))}" target="_blank" style="color:var(--text);text-decoration:none;font-size:13px" onclick="event.stopPropagation()">${escapeHtml(truncate(entry))}</a>`;
       return `<a href="${escapeAttr(linkify(entry))}" target="_blank" class="cell-link" onclick="event.stopPropagation()">🔗 ${escapeHtml(truncate(entry))}</a>`;
     }
     // Plain text
-    return `<div class="cell-text-line">${escapeHtml(entry)}</div>`;
+    return `<div class="cell-text-line" style="${isRaw?'color:var(--text);font-size:13px':''}">${escapeHtml(entry)}</div>`;
   }
   function linkify(s) { s = String(s).trim(); if (/^https?:\/\//i.test(s)) return s; return 'https://' + s; }
   function formatDate(iso) { const d = new Date(iso + 'T00:00:00'); return d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }); }
