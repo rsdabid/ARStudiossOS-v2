@@ -1092,21 +1092,27 @@
     top: 0; left: 0; bottom: 0;
     z-index: 100;
     padding: 0;
+    overflow: visible;
   }
   .sidebar-toggle { display: none; }
   .sidebar-logo {
     display: flex;
     align-items: center;
-    justify-content: center;
-    padding: 18px 4px 16px;
-    width: 100%;
+    justify-content: flex-start;
+    padding: 16px 8px 14px;
+    width: 56px;
+    box-sizing: border-box;
     border-bottom: 1px solid var(--border);
+    overflow: visible;
+    position: relative;
+    z-index: 101;
   }
   .sidebar-logo img {
-    width: 105px;
+    width: 110px;
     height: auto;
     filter: brightness(0) invert(1);
     opacity: 0.95;
+    pointer-events: none;
   }
   .sidebar-nav {
     flex: 1;
