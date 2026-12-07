@@ -357,14 +357,19 @@
   .page { display: none; }
   .page.active { display: block; }
   .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
-  .cell-link { color: var(--green); text-decoration: none; display: inline-flex; align-items: center; gap: 5px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .cell-link:hover { text-decoration: underline; }
+  .cell-link { color: var(--text-dim); text-decoration: none; display: inline-flex; align-items: center; gap: 5px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cell-link:hover { text-decoration: underline; color: var(--text); }
   .links-stack { display: flex; flex-direction: column; gap: 4px; }
   .links-cell { align-items: flex-start; }
   .cell-textarea { resize: vertical; min-height: 60px; line-height: 1.5; white-space: pre; font-family: inherit; }
   .date-cell { display: flex; align-items: center; gap: 8px; }
-  .dl-ring { flex-shrink: 0; display: inline-flex; align-items: center; }
-  .dl-ring svg { display: block; }
+  .dl-countdown { flex-shrink: 0; display: inline-flex; align-items: center; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; font-family: var(--font-ui); }
+  .dl-countdown.overdue { color: #ef4444; }
+  .dl-countdown.urgent { color: #f97316; }
+  .dl-countdown.warning { color: #eab308; }
+  .dl-countdown.safe { color: var(--green); }
+  .dl-countdown.chill { color: var(--text-muted); }
+  .dl-countdown.done { color: var(--green); }
 
   /* Client CRM */
   .client-section-header { display:flex;align-items:center;justify-content:space-between;padding:12px 4px;margin-bottom:2px; }
@@ -4253,37 +4258,36 @@
     return !!c.editorEditable; // editors
   }
 
-  // Deadline ring: returns SVG showing time remaining (fills + reddens as deadline nears)
   function deadlineRing(iso, status) {
     if (!iso) return '';
-    // If task is Done, show full green ring with checkmark
     if (status === 'Done') {
-      return `<span class="dl-ring" title="Completed"><svg width="18" height="18" viewBox="0 0 18 18">
-        <circle cx="9" cy="9" r="7" fill="none" stroke="var(--green)" stroke-width="2.5"/>
-        <path d="M5.5 9.2 L7.7 11.4 L12.5 6.6" fill="none" stroke="var(--green)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg></span>`;
+      return `<span class="dl-countdown done" title="Completed">✅</span>`;
     }
     const now = new Date();
     const dl = new Date(iso + 'T23:59:59');
     const msLeft = dl - now;
     const daysLeft = msLeft / (1000*60*60*24);
-    let frac;
-    if (daysLeft <= 0) frac = 1;
-    else if (daysLeft >= 14) frac = 0.08;
-    else frac = 1 - (daysLeft / 14);
-    frac = Math.max(0.05, Math.min(1, frac));
-    let color = 'var(--green)';
-    if (daysLeft <= 0) color = 'var(--red)';
-    else if (daysLeft <= 2) color = 'var(--red)';
-    else if (daysLeft <= 5) color = 'var(--amber)';
-    const r = 7, c = 2 * Math.PI * r;
-    const off = c * (1 - frac);
-    const title = daysLeft <= 0 ? 'Overdue' : Math.ceil(daysLeft) + ' day' + (Math.ceil(daysLeft)===1?'':'s') + ' left';
-    return `<span class="dl-ring" title="${title}"><svg width="18" height="18" viewBox="0 0 18 18">
-      <circle cx="9" cy="9" r="${r}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2.5"/>
-      <circle cx="9" cy="9" r="${r}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round"
-        stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}" transform="rotate(-90 9 9)"/>
-    </svg></span>`;
+    const hrs = Math.max(0, Math.floor(msLeft / (1000*60*60)));
+    if (daysLeft <= -1) {
+      const over = Math.abs(Math.floor(daysLeft));
+      return `<span class="dl-countdown overdue" title="${over}d overdue">🔴 ${over}d</span>`;
+    }
+    if (daysLeft <= 0) {
+      return `<span class="dl-countdown overdue" title="Due today">🔴 Today</span>`;
+    }
+    if (daysLeft <= 1) {
+      return `<span class="dl-countdown urgent" title="${hrs}h left">🟠 ${hrs}h</span>`;
+    }
+    if (daysLeft <= 3) {
+      const d = Math.ceil(daysLeft);
+      return `<span class="dl-countdown warning" title="${d} day${d===1?'':'s'} left">🟡 ${d}d</span>`;
+    }
+    if (daysLeft <= 7) {
+      const d = Math.ceil(daysLeft);
+      return `<span class="dl-countdown safe" title="${d} days left">🟢 ${d}d</span>`;
+    }
+    const d = Math.ceil(daysLeft);
+    return `<span class="dl-countdown chill" title="${d} days left">🔵 ${d}d</span>`;
   }
 
   // parse a links cell value (newline-separated) into array
