@@ -2063,6 +2063,7 @@
     isSaving = true;
     try {
       if (!_lastSaved) { _lastSaved = _snap(); isSaving = false; return; }
+      syncAllFardinBonuses();
 
       const ops = [];
       const now = new Date().toISOString();
@@ -5815,11 +5816,57 @@
     return monthRate(pk);
   }
   function isFiverDeduction(e) {
+    if (e.type === 'salary') return false;
     const n = (e.name||'').toLowerCase();
     return n.includes('fiverr') || n.includes('fiver');
   }
   function isCardExpense(e) {
+    if (e.type === 'salary') return false;
     return (e.name||'').toLowerCase().includes('card');
+  }
+  // Taka value of one expense, using the same rules as periodFinancials (card rate for card spend)
+  function expenseTaka(e, pk) {
+    const tk = (Number(e.taka) || 0) + (Number(e.bonus) || 0);
+    if (tk) return tk;
+    const usd = Number(e.usd) || 0;
+    return Math.round(usd * (isCardExpense(e) ? monthCardRate(pk) : monthRate(pk)));
+  }
+  function fardinCommissionForPeriod(pk) {
+    return data.rows.filter(r => (r.period || currentPeriodKey()) === pk && isDone(r) && r.revenueSource === 'fiverr' && r.fiverrAccount === 'fardin')
+      .reduce((s, r) => s + fardinCommTaka(r), 0);
+  }
+  function fardinSalaryRow(pk) {
+    return (data.expenses[pk] || []).find(e => e.type === 'salary' && (e.salaryKind || 'salary') === 'salary' && (e.name || '').trim().toLowerCase() === 'fardin');
+  }
+  // Keeps Fardin's Bonus = (manual bonus) + (2% of his Done Fiverr orders). Tracks what was auto-added in rates._fardinComm.
+  function syncFardinBonus(pk) {
+    if (!isAdmin()) return false;
+    if (!data.rates) data.rates = {};
+    const appliedMap = data.rates._fardinComm || {};
+    const applied = Number(appliedMap[pk]) || 0;
+    const now = fardinCommissionForPeriod(pk);
+    if (now === applied) return false;
+    if (!data.expenses[pk]) data.expenses[pk] = [];
+    let row = fardinSalaryRow(pk);
+    if (!row) {
+      if (!now) return false;
+      const def = (data.defaultSalaries || []).find(d => (d.name || '').trim().toLowerCase() === 'fardin');
+      row = { id: 'e_' + Date.now() + '_' + Math.floor(Math.random() * 10000), name: 'Fardin', usd: null, taka: def ? def.taka : null,
+              notes: '', type: 'salary', salaryKind: 'salary', bonus: null, createdAt: new Date().toISOString() };
+      data.expenses[pk].push(row);
+    }
+    const next = (Number(row.bonus) || 0) - applied + now;
+    row.bonus = next || null;
+    data.rates._fardinComm = { ...appliedMap, [pk]: now };
+    return true;
+  }
+  function syncAllFardinBonuses() {
+    if (!isAdmin()) return false;
+    const pks = new Set(Object.keys((data.rates || {})._fardinComm || {}));
+    data.rows.forEach(r => { if (r.revenueSource === 'fiverr' && r.fiverrAccount === 'fardin') pks.add(r.period || currentPeriodKey()); });
+    let changed = false;
+    pks.forEach(pk => { if (syncFardinBonus(pk)) changed = true; });
+    return changed;
   }
   function periodFinancials(pk) {
     pk = pk || activePeriodKey();
@@ -5837,7 +5884,7 @@
       } else if (isCardExpense(e)) {
         cardUSD += usd != null ? usd : (tk && cr ? Math.round((tk/cr)*100)/100 : 0);
       } else {
-        takaExp += tk;
+        takaExp += (tk || !usd) ? tk : Math.round(usd * sr);
       }
     });
     const netUSD = grossUSD - fiverUSD;
@@ -5860,6 +5907,7 @@
     const rate = monthRate(pk);
     const expList = (data.expenses[pk] || []).filter(e => (e.type||'regular') === 'food');
     const subtotal = expList.reduce((s,e) => s + expenseUSD(e, rate), 0);
+    const subtotalTk = expList.reduce((s,e) => s + expenseTaka(e, pk), 0);
     const fmtTS = (iso) => { if(!iso) return ''; const d=new Date(iso); return d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}); };
     const rows = expList.length === 0
       ? '<tr><td colspan="5" style="padding:16px;text-align:center;color:var(--text-muted);font-size:13px">No food expenses yet</td></tr>'
@@ -5884,7 +5932,7 @@
         <div class="exp-add" onclick="addExpense('food')">＋ Add food expense</div>
         <div style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);display:flex;justify-content:space-between;align-items:center">
           <span class="rate-label">Total food</span>
-          <span style="font-weight:700"><span style="color:var(--green-bright)">৳ ${taka(subtotal, rate).toLocaleString()}</span> · <span class="exp-amount">$${fmtMoney(subtotal)}</span></span>
+          <span style="font-weight:700"><span style="color:var(--green-bright)">৳ ${subtotalTk.toLocaleString()}</span> · <span class="exp-amount">$${fmtMoney(subtotal)}</span></span>
         </div>
       </div>`;
   }
@@ -6729,12 +6777,13 @@
     const money = v => '$' + fmtMoney(Math.round(v * 100) / 100);
     const statusPill = r => `<span class="fv-status ${isDone(r) ? 'done' : ''}">${escapeHtml(r.status || '—')}</span>`;
 
+    const doneRows = rows.filter(isDone), openRows = rows.filter(r => !isDone(r));
     const card = (label, value, sub, cls) => `<div class="fv-card ${cls || ''}"><div class="fv-label">${label}</div><div class="fv-value">${value}</div>${sub ? `<div class="fv-sub">${sub}</div>` : ''}</div>`;
     let html = `<div class="fv-cards">
       ${card('Fardin earned (2%)', `<span class="fv-gold">৳${commEarnedTk.toLocaleString()}</span>`, `${money(commEarnedUsd)} · ${fdDone.length} done order${fdDone.length === 1 ? '' : 's'}${commOpenTk ? ` · ৳${commOpenTk.toLocaleString()} pending` : ''}`, 'hero')}
-      ${card('Fiverr gross', money(sum(rows, gross)), `${rows.length} order${rows.length === 1 ? '' : 's'} this period`)}
-      ${card('Fiverr fee (20%)', '−' + money(sum(rows, gross) - sum(rows, net)), 'kept by Fiverr')}
-      ${card('Net after fee', money(sum(rows, net)), `Fardin ${money(sum(fardin, net))} · A&amp;F ${money(sum(anf, net))}`)}
+      ${card('Fiverr gross (done)', money(sum(doneRows, gross)), `${doneRows.length} done${openRows.length ? ` · ${openRows.length} in progress (${money(sum(openRows, gross))})` : ''}`)}
+      ${card('Fiverr fee (20%)', '−' + money(sum(doneRows, gross) - sum(doneRows, net)), 'kept by Fiverr')}
+      ${card('Net after fee (done)', money(sum(doneRows, net)), `Fardin ${money(sum(fardin.filter(isDone), net))} · A&amp;F ${money(sum(anf.filter(isDone), net))}`)}
     </div>`;
 
     const table = (title, list, withComm, color) => {
@@ -6759,7 +6808,7 @@
     html += table('Fardin’s orders', fardin, true, '#ffcf4a');
     html += table('A&amp;F orders (Abid &amp; Fahim)', anf, false, '#60a5fa');
     if (untagged.length) html += table('Untagged Fiverr orders — set the account in the revenue editor', untagged, false, 'var(--text-muted)');
-    html += `<div class="fv-note">Commission = 2% of the net amount after Fiverr’s 20% fee, converted at this month’s selling rate (${rate}৳). “Earned” counts Done orders only.</div>`;
+    html += `<div class="fv-note">Commission = 2% of the net amount after Fiverr’s 20% fee, converted at this month’s selling rate (${rate}৳). Only Done orders count; the earned amount is added to Fardin’s salary Bonus automatically, so it comes out of this month’s profit.</div>`;
     document.getElementById('financeContent').innerHTML = html;
   }
 
@@ -6773,11 +6822,13 @@
     document.querySelectorAll('#finTabs .fin-tab').forEach(b => b.classList.toggle('active', b.dataset.view === financeView));
     document.getElementById('finTabs').style.display = '';
     if (financeView === 'fiverr') {
+      if (syncAllFardinBonuses()) saveData();
       document.getElementById('finChartContainer').style.display = 'none';
       renderFiverrPage(pk);
       return;
     }
     document.getElementById('finChartContainer').style.display = '';
+    if (syncAllFardinBonuses()) saveData();
     ensureSalaries(pk);
     renderFinChart();
 
@@ -6961,7 +7012,7 @@
       ? `<tr><td colspan="5" style="padding:12px;text-align:center;color:var(--text-muted);font-size:12px;font-style:italic">None yet</td></tr>`
       : rows.map(e => {
           const usd = expenseUSD(e, rate);
-          const tk = e.taka != null ? e.taka : Math.round(usd * rate);
+          const tk = e.taka != null ? e.taka : expenseTaka(e, pk);
           const badge = isFiverDeduction(e) ? '<span style="display:inline-block;font-size:9px;padding:1px 5px;border-radius:4px;background:rgba(239,68,68,0.15);color:#f87171;margin-left:5px;vertical-align:middle">FIVERR</span>'
             : isCardExpense(e) ? '<span style="display:inline-block;font-size:9px;padding:1px 5px;border-radius:4px;background:rgba(59,130,246,0.15);color:#60a5fa;margin-left:5px;vertical-align:middle">CARD</span>' : '';
           return `<tr>
@@ -6976,11 +7027,12 @@
     const expSection = (key, label, icon) => {
       const rows = expList.filter(e => (e.type||'regular') === key);
       const subtotal = rows.reduce((s,e) => s + expenseUSD(e, rate), 0);
+      const subtotalTk = rows.reduce((s,e) => s + expenseTaka(e, pk), 0);
       const headCols = `<th>Expense</th><th style="width:92px">Taka (৳)</th><th style="width:84px">USD ($)</th><th>Notes</th><th style="width:28px"></th>`;
       return `<div class="exp-section tint-${key}">
         <div class="exp-section-head">
           <span class="es-title"><span class="es-icon">${icon}</span>${label}</span>
-          <span class="es-total"><span style="color:var(--green-bright)">৳ ${taka(subtotal, rate).toLocaleString()}</span> <span style="color:var(--text-muted);font-weight:400">·</span> <span class="exp-amount">$${fmtMoney(subtotal)}</span></span>
+          <span class="es-total"><span style="color:var(--green-bright)">৳ ${subtotalTk.toLocaleString()}</span> <span style="color:var(--text-muted);font-weight:400">·</span> <span class="exp-amount">$${fmtMoney(subtotal)}</span></span>
         </div>
         <table class="exp-table">
           <thead><tr>${headCols}</tr></thead>
@@ -6993,6 +7045,7 @@
     const salarySection = () => {
       const rows = expList.filter(e => e.type === 'salary' && (e.salaryKind || 'salary') === 'salary');
       const subtotal = rows.reduce((s,e) => s + expenseUSD(e, rate), 0);
+      const subtotalTk = rows.reduce((s,e) => s + expenseTaka(e, pk), 0);
       const salaryRows = rows.length === 0
         ? `<tr><td colspan="6" style="padding:12px;text-align:center;color:var(--text-muted);font-size:12px;font-style:italic">None yet</td></tr>`
         : rows.map(e => {
@@ -7005,7 +7058,7 @@
             return `<tr>
               <td><div class="exp-cell ${e.name?'':'empty'}" onclick="editExpense(event,'${e.id}','name')">${e.name?escapeHtml(e.name):'Name'}</div>${e.createdAt?`<div style="font-size:9px;color:var(--text-muted);opacity:0.6;padding:0 8px">${fmtTS(e.createdAt)}</div>`:''}</td>
               <td><div class="exp-cell" onclick="editExpense(event,'${e.id}','taka')">${tk?`<span style="color:var(--green-bright)">৳ ${tk.toLocaleString()}</span>`:'৳ 0'}</div></td>
-              <td><div class="exp-cell" onclick="editExpense(event,'${e.id}','bonus')" style="cursor:pointer"><span style="${bnColor};font-weight:600">${bn ? bnPrefix + '৳ ' + Math.abs(bn).toLocaleString() : '—'}</span></div></td>
+              <td><div class="exp-cell" onclick="editExpense(event,'${e.id}','bonus')" style="cursor:pointer;flex-direction:column;align-items:flex-start;gap:1px"><span style="${bnColor};font-weight:600">${bn ? bnPrefix + '৳ ' + Math.abs(bn).toLocaleString() : '—'}</span>${(e === fardinSalaryRow(pk) && Number(((data.rates||{})._fardinComm||{})[pk])) ? `<span style="font-size:9px;color:var(--text-muted)">incl. ৳${Number(data.rates._fardinComm[pk]).toLocaleString()} Fiverr 2%</span>` : ''}</div></td>
               <td><div class="exp-cell">${usd?`<span class="exp-amount">$${usd.toLocaleString()}</span>`:'$0'}</div></td>
               <td><div class="exp-cell ${e.notes?'':'empty'}" onclick="editExpense(event,'${e.id}','notes')">${e.notes?escapeHtml(e.notes):'—'}</div></td>
               <td style="text-align:center"><span class="exp-del" onclick="deleteExpense('${e.id}')">🗑</span></td>
@@ -7014,7 +7067,7 @@
       return `<div class="exp-section tint-salary">
         <div class="exp-section-head">
           <span class="es-title"><span class="es-icon">💰</span>Salary</span>
-          <span class="es-total"><span style="color:var(--green-bright)">৳ ${taka(subtotal, rate).toLocaleString()}</span> <span style="color:var(--text-muted);font-weight:400">·</span> <span class="exp-amount">$${fmtMoney(subtotal)}</span></span>
+          <span class="es-total"><span style="color:var(--green-bright)">৳ ${subtotalTk.toLocaleString()}</span> <span style="color:var(--text-muted);font-weight:400">·</span> <span class="exp-amount">$${fmtMoney(subtotal)}</span></span>
         </div>
         <table class="exp-table">
           <thead><tr><th>Employee</th><th style="width:88px">Taka (৳)</th><th style="width:88px">Bonus (৳)</th><th style="width:76px">USD ($)</th><th>Notes</th><th style="width:28px"></th></tr></thead>
