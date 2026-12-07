@@ -644,7 +644,7 @@
   .fi-badge { display:inline-flex; align-items:center; justify-content:center; margin-left:6px; padding:1px 5px; font-size:9px; font-weight:700; letter-spacing:0.04em; background:rgba(29,168,116,0.15); color:#7ee2b8; border:1px solid rgba(29,168,116,0.4); border-radius:4px; vertical-align:middle; text-transform:lowercase; font-family:var(--font-ui); }
   .points-val { color: var(--amber); }
   .points-auto { font-size: 10px; color: var(--text-muted); margin-left: 4px; font-weight: 500; }
-  .points-manual { font-size: 9px; color: #ffce4a; margin-left: 5px; font-weight: 700; letter-spacing: 0.03em; padding: 1px 5px; background: rgba(255,206,74,0.12); border: 1px solid rgba(255,206,74,0.35); border-radius: 4px; text-transform: lowercase; vertical-align: middle; }
+  .points-manual { font-size: 10px; color: var(--text-muted); margin-left: 4px; font-weight: 500; opacity: 0.8; }
   tr.totals-row td { background: rgba(94,231,176,0.04); border-top: 2px solid var(--border-bright); font-weight: 700; opacity: 0.85; }
   tr.totals-row .cell { color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
   .total-revenue { color: var(--green-bright); font-size: 15px; }
@@ -1094,6 +1094,17 @@
     padding: 0;
   }
   .sidebar-toggle { display: none; }
+  .flat-stats {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px; margin: 4px 0 16px;
+    background: var(--border); border: 1px solid var(--border);
+    border-radius: var(--radius-md); overflow: hidden;
+  }
+  .flat-stats .fs-item { background: var(--surface); padding: 14px 18px; }
+  .flat-stats .fs-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+  .flat-stats .fs-value { font-size: 22px; font-weight: 700; color: var(--text-dim); margin-top: 4px; font-family: var(--font-display); line-height: 1.1; }
+  .flat-stats .fs-sub { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+  @media (max-width: 768px) { .flat-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .sidebar-logo {
     display: flex;
     align-items: center;
@@ -1190,10 +1201,12 @@
     text-align: center;
   }
   .sidebar-user .user-badge {
-    width: 100%;
-    display: block;
-    text-align: center;
-    font-size: 9px;
+    display: flex;
+    justify-content: center;
+    background: none;
+    border: none;
+    padding: 4px 0 10px;
+    cursor: default;
   }
   .app-main {
     flex: 1;
@@ -2726,7 +2739,7 @@
     const leadsTab = document.getElementById('leadsTab');
     if (isAdmin()) {
       const badge = leadsOnlyMode() ? 'Leads' : foodOnlyMode() ? 'Food' : pmOnlyMode() ? 'Manager' : 'Admin';
-      document.getElementById('userBadge').textContent = badge;
+      setSidebarUser(badge);
       const kioskMode = foodOnlyMode() || leadsOnlyMode(); // single-page restricted logins
       const crmTab = document.querySelector('.nav-tab[data-page="crm"]');
 
@@ -2745,7 +2758,7 @@
       document.getElementById('addColBtn').style.display = showFull ? 'inline-block' : 'none';
       if (arb) arb.style.display = 'none';
     } else if (isEditor()) {
-      document.getElementById('userBadge').textContent = '✂️ ' + editorName();
+      setSidebarUser(editorName());
       // Start the float robot for editors (clickable for quick questions)
       setTimeout(() => startFloatRobot(), 1500);
       document.getElementById('financeTab').style.display = 'none';
@@ -2756,7 +2769,7 @@
       if (arb) arb.style.display = 'flex';
     } else {
       // client
-      document.getElementById('userBadge').textContent = '🤝 ' + clientName();
+      setSidebarUser(clientName());
       document.getElementById('financeTab').style.display = 'none';
       document.getElementById('clientsTab').style.display = 'none';
       if (leadsTab) leadsTab.style.display = 'none';
@@ -2999,6 +3012,12 @@
     else if (sort === 'deadline') rows.sort((a,b) => (a.deadline||'9999').localeCompare(b.deadline||'9999'));
     else if (sort === 'revenue') rows.sort((a,b) => (Number(b.revenue)||0) - (Number(a.revenue)||0));
     return rows;
+  }
+  function setSidebarUser(name) {
+    const el = document.getElementById('userBadge');
+    if (!el) return;
+    el.innerHTML = editorAvatar(name || '?', 30);
+    el.title = name || '';
   }
   function editorAvatar(name, size, color) {
     size = size || 32; color = color || 'var(--green)';
@@ -4080,43 +4099,60 @@
   }
 
   function renderCRMFlat() {
-    const cols = visibleColumns();
+    const cols = visibleColumns().filter(c => !(isEditor() && c.id === 'editor'));
+    const showActions = isAdmin() || isEditor() || isClient();
     document.getElementById('crmHead').innerHTML =
-      '<th style="width:36px">#</th>' +
+      '<th style="width:44px">#</th>' +
       cols.map(c => `<th>${escapeHtml(c.label)}${(!c.locked && isAdmin()) ? `<span class="col-menu" onclick="deleteColumn('${c.id}')" title="Delete column">✕</span>` : ''}</th>`).join('') +
-      (isAdmin() ? '<th style="width:40px"></th>' : '');
+      (showActions ? '<th style="width:44px"></th>' : '');
+    renderFlatStats();
     const rows = getRows();
     const body = document.getElementById('crmBody');
+    const span = cols.length + 1 + (showActions ? 1 : 0);
     if (rows.length === 0) {
       const msg = isEditor()
         ? `No tasks assigned to you yet for this period. Your admin will add projects and assign them to you.`
         : isClient()
         ? `No projects yet. Click "＋ Add project" below to submit your first project.`
         : `No rows yet. Click "＋ Add row" below to start.`;
-      body.innerHTML = `<tr><td colspan="${cols.length+2}" style="padding:40px;text-align:center;color:var(--text-muted);font-size:13px;line-height:1.6">${msg}</td></tr>`;
+      body.innerHTML = `<tr><td colspan="${span}" style="padding:48px;text-align:center;color:var(--text-muted);font-size:13px;line-height:1.6">${msg}</td></tr>`;
       return;
     }
+    const trash = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
     body.innerHTML = rows.map((r, idx) => {
       const num = `<td><div class="cell row-num">${idx + 1}</div></td>`;
       const cells = cols.map(c => renderCell(r, c)).join('');
-      const del = canDeleteRow(r) ? `<td style="text-align:center"><span class="row-delete" onclick="deleteRow('${r.id}')" title="Delete row" style="display:inline-flex;vertical-align:middle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span></td>` : '<td></td>';
+      const del = !showActions ? '' : canDeleteRow(r)
+        ? `<td style="text-align:center"><span class="row-delete" onclick="deleteRow('${r.id}')" title="Delete row" style="display:inline-flex;vertical-align:middle">${trash}</span></td>`
+        : '<td></td>';
       return `<tr data-row="${r.id}">${num}${cells}${del}</tr>`;
     }).join('');
-    // Totals row (editor only here, admin uses grouped view)
-    const prows = periodRows();
-    const doneRows = prows.filter(r => r.status === 'Done');
-    const totalPts = doneRows.reduce((s,r) => s + (r.points!=null ? Number(r.points) : pointsFromRevenue(r.revenue)), 0);
-    const pendingCount = prows.length - doneRows.length;
-    if (isEditor() && prows.length > 0) {
-      const doneCount = doneRows.length;
-      const statusLabel = `${doneCount} done${pendingCount > 0 ? ', ' + pendingCount + ' pending' : ''}`;
-      const tc = cols.map(c => {
-        if (c.id === 'points') return `<td><div class="cell total-points">${totalPts} pts</div></td>`;
-        if (c.id === cols[0].id) return `<td><div class="cell" style="color:var(--text-muted);font-size:12px">${statusLabel}</div></td>`;
-        return `<td><div class="cell"></div></td>`;
-      }).join('');
-      body.innerHTML += `<tr class="totals-row">${tc}</tr>`;
+  }
+
+  // Compact summary above the editor's own sheet
+  function renderFlatStats() {
+    let el = document.getElementById('flatStats');
+    if (!isEditor()) { if (el) el.style.display = 'none'; return; }
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'flatStats';
+      el.className = 'flat-stats';
+      const wrap = document.getElementById('crmFlatWrap');
+      wrap.parentNode.insertBefore(el, wrap);
     }
+    const prows = periodRows();
+    const done = prows.filter(r => r.status === 'Done');
+    const ptsOf = r => r.points != null ? Number(r.points) : pointsFromRevenue(r.revenue);
+    const pts = done.reduce((s, r) => s + ptsOf(r), 0);
+    const pipe = prows.filter(r => r.status !== 'Done').reduce((s, r) => s + ptsOf(r), 0);
+    const stat = (label, value, sub, accent) => `<div class="fs-item"><div class="fs-label">${label}</div><div class="fs-value"${accent ? ` style="color:${accent}"` : ''}>${value}</div>${sub ? `<div class="fs-sub">${sub}</div>` : ''}</div>`;
+    el.style.display = '';
+    el.innerHTML =
+      stat('Projects', prows.length) +
+      stat('Done', done.length, null, 'var(--green)') +
+      stat('In progress', prows.length - done.length) +
+      stat('Points earned', pts, pipe ? `+${pipe} in pipeline` : null, 'var(--text)');
+    setSidebarUser(editorName());
   }
 
   function renderCRMGrouped() {
