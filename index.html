@@ -1081,109 +1081,52 @@
     min-height: 100vh;
   }
   .sidebar {
-    width: 240px;
-    min-width: 240px;
+    width: 56px;
+    min-width: 56px;
     background: var(--surface);
     border-right: 1px solid var(--border);
     display: flex;
     flex-direction: column;
+    align-items: center;
     position: fixed;
     top: 0; left: 0; bottom: 0;
     z-index: 100;
-    padding: 16px 0;
-    transition: transform 0.25s var(--ease-out);
+    padding: 12px 0;
   }
-  .sidebar.collapsed {
-    transform: translateX(-100%);
-  }
-  .app-layout.sidebar-collapsed .app-main {
-    margin-left: 0;
-    width: 100%;
-  }
-  .app-main {
-    transition: margin-left 0.25s var(--ease-out), width 0.25s var(--ease-out);
-  }
-  .sidebar-toggle {
-    position: fixed;
-    top: 16px; left: 16px;
-    z-index: 101;
-    width: 32px; height: 32px;
-    display: flex; align-items: center; justify-content: center;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--text-dim);
-    cursor: pointer;
-    transition: all 0.2s ease, left 0.25s var(--ease-out), opacity 0.2s ease;
-    opacity: 0;
-    pointer-events: none;
-  }
-  .sidebar-toggle:hover {
-    color: var(--text);
-    background: var(--surface-2);
-    border-color: var(--border-bright);
-  }
-  .app-layout.sidebar-collapsed .sidebar-toggle {
-    opacity: 1;
-    pointer-events: auto;
-  }
-  .sidebar-collapse-btn {
-    display: flex; align-items: center; justify-content: center;
-    width: 24px; height: 24px;
-    border-radius: var(--radius-xs);
-    border: none;
-    background: transparent;
-    color: var(--text-muted);
-    cursor: pointer;
-    transition: all var(--duration-fast) ease;
-    margin-left: auto;
-    flex-shrink: 0;
-  }
-  .sidebar-collapse-btn:hover {
-    color: var(--text);
-    background: var(--surface-2);
-  }
+  .sidebar-toggle { display: none; }
   .sidebar-logo {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 0 16px 16px;
+    justify-content: center;
+    padding: 4px 0 12px;
     border-bottom: 1px solid var(--border);
+    width: 100%;
   }
-  .sidebar-logo .logo-mark {
-    width: 28px; height: 28px;
-    background: var(--green);
-    border-radius: var(--radius-sm);
-    display: flex; align-items: center; justify-content: center;
-    color: #052e1a; font-weight: 700; font-size: 12px;
-    flex-shrink: 0;
-  }
-  .sidebar-logo span {
-    font-size: 14px; font-weight: 700;
-    color: var(--text);
-    letter-spacing: -0.02em;
+  .sidebar-logo img {
+    width: 32px;
+    height: auto;
+    filter: brightness(0) invert(1);
+    opacity: 0.9;
   }
   .sidebar-nav {
     flex: 1;
-    padding: 12px 8px;
+    padding: 10px 0;
     display: flex;
     flex-direction: column;
-    gap: 1px;
+    align-items: center;
+    gap: 2px;
+    width: 100%;
   }
   .sidebar-nav .nav-tab {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 7px 8px;
+    justify-content: center;
+    width: 40px; height: 40px;
     border-radius: var(--radius-sm);
     cursor: pointer;
-    font-size: 13px;
-    font-weight: 500;
     color: var(--text-dim);
     transition: all var(--duration-fast) ease;
     position: relative;
-    white-space: nowrap;
-    letter-spacing: -0.006em;
   }
   .sidebar-nav .nav-tab:hover {
     color: var(--text);
@@ -1198,64 +1141,65 @@
     position: absolute;
     left: 0; top: 50%;
     transform: translateY(-50%);
-    width: 2px; height: 16px;
+    width: 2px; height: 20px;
     background: var(--green);
     border-radius: 0 2px 2px 0;
   }
   .nav-icon {
-    width: 18px; height: 18px;
+    width: 22px; height: 22px;
     display: flex; align-items: center; justify-content: center;
     flex-shrink: 0;
     color: currentColor;
     opacity: 0.7;
   }
   .sidebar-nav .nav-tab.active .nav-icon { opacity: 1; }
+  .nav-label { display: none; }
   .sidebar-bottom {
-    padding: 8px 8px;
+    padding: 8px 0;
     border-top: 1px solid var(--border);
     display: flex;
     flex-direction: column;
-    gap: 1px;
+    align-items: center;
+    gap: 2px;
+    width: 100%;
   }
   .sidebar-bottom button {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 7px 8px;
+    justify-content: center;
+    width: 40px; height: 40px;
     border-radius: var(--radius-sm);
     border: none;
     background: transparent;
     color: var(--text-muted);
-    font-size: 12px;
-    font-weight: 500;
     font-family: var(--font-ui);
     cursor: pointer;
     transition: all var(--duration-fast) ease;
-    width: 100%;
-    text-align: left;
-    letter-spacing: -0.006em;
   }
   .sidebar-bottom button:hover {
     color: var(--text-dim);
     background: var(--surface-2);
   }
+  .sidebar-bottom button span { display: none; }
   .sidebar-user {
-    padding: 12px 16px 0;
+    padding: 8px 0 0;
     border-top: 1px solid var(--border);
     margin-top: 4px;
+    width: 100%;
+    text-align: center;
   }
   .sidebar-user .user-badge {
     width: 100%;
     display: block;
     text-align: center;
-    font-size: 11px;
+    font-size: 9px;
   }
   .app-main {
     flex: 1;
-    margin-left: 240px;
+    margin-left: 56px;
     padding: 24px 32px;
     min-width: 0;
-    width: calc(100% - 240px);
+    width: calc(100% - 56px);
   }
   /* Hide old elements in sidebar mode */
   #navTabs.sidebar-mode { display: none !important; }
@@ -1264,21 +1208,16 @@
   /* Mobile: sidebar collapses */
   @media (max-width: 768px) {
     .sidebar {
-      transform: translateX(-100%);
-      width: 260px;
-      min-width: 260px;
-      z-index: 500;
+      width: 48px;
+      min-width: 48px;
     }
-    .sidebar.open { transform: translateX(0); }
-    .app-main { margin-left: 0; padding: 16px; width: 100%; }
+    .sidebar .nav-tab { width: 36px; height: 36px; }
+    .sidebar-bottom button { width: 36px; height: 36px; }
+    .sidebar-logo img { width: 26px; }
+    .app-main { margin-left: 48px; padding: 12px; width: calc(100% - 48px); }
     .app-main table { display: block; overflow-x: auto; }
-    .sidebar-toggle { top: 12px; left: 12px; }
-    .sidebar-overlay {
-      display: none; position: fixed; inset: 0;
-      background: rgba(0,0,0,0.5); z-index: 499;
-    }
-    .sidebar.open ~ .sidebar-overlay { display: block; }
-    .menu-toggle { display: flex !important; }
+    .sidebar-overlay { display: none; }
+    .menu-toggle { display: none !important; }
   }
   .menu-toggle {
     display: none; align-items: center; justify-content: center;
@@ -1447,39 +1386,26 @@
 </div>
 
 <div id="mainApp" class="container app-layout" style="display:none">
-  <!-- Sidebar toggle (visible when collapsed) -->
-  <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-  </button>
-  <!-- Sidebar -->
+  <!-- Sidebar (icon-only) -->
   <aside class="sidebar" id="sidebar">
-    <div class="sidebar-logo">
-      <div class="logo-mark">AR</div>
-      <span>ARStudioss</span>
-      <button class="sidebar-collapse-btn" onclick="toggleSidebar()" title="Collapse sidebar">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg>
-      </button>
+    <div class="sidebar-logo" title="ARStudioss">
+      <img src="data:image/png;base64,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" alt="ARStudioss">
     </div>
     <nav class="sidebar-nav" id="sidebarNav">
-      <div class="nav-tab active" data-page="crm" onclick="switchPage('crm')">
-        <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        Editors
+      <div class="nav-tab active" data-page="crm" onclick="switchPage('crm')" title="Editors">
+        <svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
       </div>
-      <div class="nav-tab" data-page="clients" onclick="switchPage('clients')" id="clientsTab" style="display:none">
-        <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>
-        Clients
+      <div class="nav-tab" data-page="clients" onclick="switchPage('clients')" id="clientsTab" style="display:none" title="Clients">
+        <svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>
       </div>
-      <div class="nav-tab" data-page="leaderboard" onclick="switchPage('leaderboard')">
-        <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-        Leaderboard
+      <div class="nav-tab" data-page="leaderboard" onclick="switchPage('leaderboard')" title="Leaderboard">
+        <svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
       </div>
-      <div class="nav-tab" data-page="finance" onclick="switchPage('finance')" id="financeTab">
-        <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-        Finance
+      <div class="nav-tab" data-page="finance" onclick="switchPage('finance')" id="financeTab" title="Finance">
+        <svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
       </div>
-      <div class="nav-tab" data-page="leads" onclick="switchPage('leads')" id="leadsTab" style="display:none">
-        <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
-        Leads
+      <div class="nav-tab" data-page="leads" onclick="switchPage('leads')" id="leadsTab" style="display:none" title="Leads">
+        <svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
       </div>
     </nav>
     <div class="sidebar-bottom">
@@ -1721,6 +1647,7 @@
     adminPass: '',
     editorPass: 'editor123',
     editorAccounts: [],
+    editorAvatars: {},
     clientAccounts: [],
     teams: [
       { id:'t_siam', name:'Team Siyam', leader:'Siyam', password:'siam123', members:['Siyam','Kiron','Rayhan'] },
@@ -1929,6 +1856,7 @@
       data.lastRolloverFor = s.last_rollover_for || null;
       data.priorityClients = s.priority_clients || [];
       data.defaultSalaries = (s.default_salaries && s.default_salaries.length) ? s.default_salaries : JSON.parse(JSON.stringify(DEFAULT_DATA.defaultSalaries));
+      data.editorAvatars = s.editor_avatars || {};
 
       // Period settings → per-period maps
       data.monthRates = {};
@@ -2049,7 +1977,8 @@
       // 1. Settings
       const sMap = { adminPass:'admin_pass', editorPass:'editor_pass', split:'split',
                      pointTiers:'point_tiers', rates:'rates', lastRolloverFor:'last_rollover_for',
-                     priorityClients:'priority_clients', defaultSalaries:'default_salaries' };
+                     priorityClients:'priority_clients', defaultSalaries:'default_salaries',
+                     editorAvatars:'editor_avatars' };
       const sChanged = {};
       let hasSC = false;
       for (const [jsK, dbK] of Object.entries(sMap)) {
@@ -2841,23 +2770,7 @@
     startAutoRefresh();
     maybeAutoBackupOnPeriodStart();
   }
-  function toggleSidebar() {
-    const layout = document.getElementById('mainApp');
-    const sidebar = document.getElementById('sidebar');
-    const collapsed = sidebar.classList.toggle('collapsed');
-    layout.classList.toggle('sidebar-collapsed', collapsed);
-    try { localStorage.setItem('arstudioss_sidebar', collapsed ? 'collapsed' : 'open'); } catch(e) {}
-  }
-  (function restoreSidebar() {
-    try {
-      if (localStorage.getItem('arstudioss_sidebar') === 'collapsed') {
-        const s = document.getElementById('sidebar');
-        const l = document.getElementById('mainApp');
-        if (s) s.classList.add('collapsed');
-        if (l) l.classList.add('sidebar-collapsed');
-      }
-    } catch(e) {}
-  })();
+  function toggleSidebar() { /* icon-only sidebar — no toggle needed */ }
 
   function switchPage(page) {
     if (page === 'finance' && !isAdmin()) return;
@@ -3075,6 +2988,122 @@
     else if (sort === 'revenue') rows.sort((a,b) => (Number(b.revenue)||0) - (Number(a.revenue)||0));
     return rows;
   }
+  function editorAvatar(name, size, color) {
+    size = size || 32; color = color || 'var(--green)';
+    const avatars = data.editorAvatars || {};
+    if (avatars[name]) {
+      return `<img src="${avatars[name]}" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;flex-shrink:0" alt="${escapeHtml(name)}">`;
+    }
+    return `<div class="client-avatar" style="width:${size}px;height:${size}px;min-width:${size}px;font-size:${Math.round(size*0.4)}px;background:${color};color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0">${escapeHtml((name[0]||'?').toUpperCase())}</div>`;
+  }
+  function openAvatarUpload(editorName) {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9999;display:flex;align-items:center;justify-content:center';
+    overlay.innerHTML = `<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:24px;width:360px;max-width:90vw;text-align:center">
+      <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:4px">Profile Picture</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-bottom:16px">${escapeHtml(editorName)}</div>
+      <div id="avPreview" style="width:120px;height:120px;border-radius:50%;margin:0 auto 16px;overflow:hidden;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;background:var(--surface-2)">
+        ${(data.editorAvatars||{})[editorName] ? `<img src="${(data.editorAvatars||{})[editorName]}" style="width:100%;height:100%;object-fit:cover">` : `<span style="font-size:40px;color:var(--text-muted)">${escapeHtml((editorName[0]||'?').toUpperCase())}</span>`}
+      </div>
+      <input type="file" id="avFileInput" accept="image/*" style="display:none">
+      <div style="display:flex;gap:8px;justify-content:center;margin-bottom:12px">
+        <button onclick="document.getElementById('avFileInput').click()" style="padding:8px 16px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2);color:var(--text);cursor:pointer;font-size:13px">Choose Photo</button>
+        ${(data.editorAvatars||{})[editorName] ? `<button id="avRemoveBtn" style="padding:8px 16px;border:1px solid #ef4444;border-radius:var(--radius-sm);background:transparent;color:#ef4444;cursor:pointer;font-size:13px">Remove</button>` : ''}
+      </div>
+      <canvas id="avCanvas" style="display:none"></canvas>
+      <div id="avCropWrap" style="display:none;margin-bottom:12px">
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px">Drag to position, scroll to zoom</div>
+        <div id="avCropBox" style="width:200px;height:200px;border-radius:50%;margin:0 auto;overflow:hidden;border:2px solid var(--green);position:relative;cursor:grab">
+          <img id="avCropImg" style="position:absolute;cursor:grab;user-select:none" draggable="false">
+        </div>
+        <input type="range" id="avZoom" min="100" max="300" value="100" style="width:200px;margin-top:8px">
+        <div style="margin-top:12px"><button id="avSaveBtn" style="padding:8px 24px;border:none;border-radius:var(--radius-sm);background:var(--green);color:#052e1a;font-weight:600;cursor:pointer;font-size:13px">Save</button></div>
+      </div>
+      <div style="margin-top:8px"><button onclick="this.closest('div[style*=fixed]').remove()" style="padding:6px 16px;border:none;background:transparent;color:var(--text-muted);cursor:pointer;font-size:12px">Cancel</button></div>
+    </div>`;
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+    const removeBtn = overlay.querySelector('#avRemoveBtn');
+    if (removeBtn) {
+      removeBtn.onclick = async () => {
+        if (!data.editorAvatars) data.editorAvatars = {};
+        delete data.editorAvatars[editorName];
+        overlay.remove(); renderAll(); await saveData(); showToast('Photo removed');
+      };
+    }
+    const fileInput = overlay.querySelector('#avFileInput');
+    let imgData = null, imgW = 0, imgH = 0, offX = 0, offY = 0, scale = 1;
+    fileInput.onchange = e => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          imgW = img.width; imgH = img.height;
+          const cropWrap = overlay.querySelector('#avCropWrap');
+          const cropImg = overlay.querySelector('#avCropImg');
+          const zoom = overlay.querySelector('#avZoom');
+          cropWrap.style.display = '';
+          overlay.querySelector('#avPreview').style.display = 'none';
+          scale = 1; offX = 0; offY = 0;
+          const boxSize = 200;
+          const fitScale = boxSize / Math.min(imgW, imgH);
+          cropImg.src = ev.target.result;
+          imgData = ev.target.result;
+          function updateCrop() {
+            const w = imgW * fitScale * (scale/100);
+            const h = imgH * fitScale * (scale/100);
+            cropImg.style.width = w + 'px';
+            cropImg.style.height = h + 'px';
+            cropImg.style.left = offX + 'px';
+            cropImg.style.top = offY + 'px';
+          }
+          zoom.value = 100; scale = 100;
+          updateCrop();
+          zoom.oninput = () => { scale = parseInt(zoom.value); updateCrop(); };
+          let dragging = false, startX, startY, startOX, startOY;
+          const cropBox = overlay.querySelector('#avCropBox');
+          cropBox.onmousedown = cropBox.ontouchstart = ev2 => {
+            dragging = true;
+            const pt = ev2.touches ? ev2.touches[0] : ev2;
+            startX = pt.clientX; startY = pt.clientY; startOX = offX; startOY = offY;
+            ev2.preventDefault();
+          };
+          document.addEventListener('mousemove', mv);
+          document.addEventListener('touchmove', mv);
+          function mv(ev2) {
+            if (!dragging) return;
+            const pt = ev2.touches ? ev2.touches[0] : ev2;
+            offX = startOX + (pt.clientX - startX);
+            offY = startOY + (pt.clientY - startY);
+            updateCrop();
+          }
+          document.addEventListener('mouseup', () => dragging = false);
+          document.addEventListener('touchend', () => dragging = false);
+          overlay.querySelector('#avSaveBtn').onclick = async () => {
+            const canvas = overlay.querySelector('#avCanvas');
+            const outSize = 128;
+            canvas.width = outSize; canvas.height = outSize;
+            const ctx = canvas.getContext('2d');
+            const w = imgW * fitScale * (scale/100);
+            const h = imgH * fitScale * (scale/100);
+            const sx = -offX * (imgW / w);
+            const sy = -offY * (imgH / h);
+            const sSize = (boxSize / (fitScale * (scale/100)));
+            ctx.drawImage(img, sx, sy, sSize, sSize, 0, 0, outSize, outSize);
+            const compressed = canvas.toDataURL('image/jpeg', 0.7);
+            if (!data.editorAvatars) data.editorAvatars = {};
+            data.editorAvatars[editorName] = compressed;
+            overlay.remove(); renderAll(); await saveData();
+            showToast('Profile picture saved');
+          };
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+  }
+
   function renderCRM() {
     const flat = document.getElementById('crmFlatWrap');
     const grouped = document.getElementById('crmGroupedWrap');
@@ -4122,7 +4151,7 @@
       html += `<div class="client-section" style="margin-bottom:32px">
         <div class="client-section-header">
           <div style="display:flex;align-items:center;gap:12px">
-            <div class="client-avatar" style="background:${color};color:#fff">${escapeHtml(name[0].toUpperCase())}</div>
+            <div onclick="openAvatarUpload('${escapeAttr(name)}')" style="cursor:pointer" title="Change photo">${editorAvatar(name, 32, color)}</div>
             <div>
               <div style="font-size:16px;font-weight:700;color:var(--text);font-family:var(--font-display);letter-spacing:-0.01em">${escapeHtml(name)}</div>
               <div style="font-size:11px;color:var(--text-muted);margin-top:2px">${myRows.length} project${myRows.length===1?'':'s'} · ${doneRows.length} done${pending?` · ${pending} pending`:''}</div>
@@ -4170,7 +4199,46 @@
       html += `</tbody></table></div></div>`;
     });
 
-    // Unassigned rows are no longer shown as a separate section
+    // Freelance section at the bottom
+    const freelanceRows = allRows.filter(r => r.freelanceEditor && filterRow(r));
+    if (freelanceRows.length > 0) {
+      const flDone = freelanceRows.filter(r => r.status === 'Done');
+      const flInProg = freelanceRows.filter(r => r.status !== 'Done');
+      const flRev = flDone.reduce((s,r) => s + (Number(r.revenue)||0), 0);
+      const flCost = freelanceRows.reduce((s,r) => s + (Number(r.freelanceCost)||0), 0);
+      const flCurrency = freelanceRows[0]?.freelanceCurrency || 'taka';
+      html += `<div class="client-section" style="margin-bottom:32px;margin-top:16px;border-top:2px solid var(--border);padding-top:20px">
+        <div class="client-section-header">
+          <div style="display:flex;align-items:center;gap:12px">
+            <div class="client-avatar" style="background:#9333ea;color:#fff">FL</div>
+            <div>
+              <div style="font-size:16px;font-weight:700;color:var(--text);font-family:var(--font-display);letter-spacing:-0.01em">Freelance Projects</div>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:2px">${freelanceRows.length} project${freelanceRows.length===1?'':'s'} · Cost: ${flCurrency === 'usd' ? '$' : '৳'}${flCost.toLocaleString()}</div>
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap" style="margin-top:10px">
+          <table class="crm">
+            <thead><tr>
+              <th style="width:36px">#</th>
+              ${cols.map(c => `<th>${escapeHtml(c.label)}</th>`).join('')}
+              <th>FL Editor</th>
+              <th>Cost</th>
+              <th style="width:60px"></th>
+            </tr></thead>
+            <tbody>`;
+      freelanceRows.forEach((r, idx) => {
+        const num = `<td><div class="cell row-num">${idx + 1}</div></td>`;
+        const cells = cols.map(c => renderCell(r, c)).join('');
+        const flEdCell = `<td><div class="cell" style="color:#c084fc;font-weight:600;font-size:12px">${escapeHtml(r.freelanceEditor||'')}</div></td>`;
+        const costSymbol = r.freelanceCurrency === 'usd' ? '$' : '৳';
+        const flCostCell = `<td><div class="cell" style="font-weight:600;font-size:12px;color:var(--text-muted)">${r.freelanceCost ? costSymbol + Number(r.freelanceCost).toLocaleString() : ''}</div></td>`;
+        const copyBtn = `<span class="row-action" onclick="event.stopPropagation();copyRow('${r.id}')" title="Copy row" style="cursor:pointer;opacity:0.4;margin-right:6px;font-size:13px">📋</span>`;
+        const delBtn = canDeleteRow(r) ? `<span class="row-delete" onclick="deleteRow('${r.id}')" title="Delete row">🗑</span>` : '';
+        html += `<tr data-row="${r.id}">${num}${cells}${flEdCell}${flCostCell}<td style="text-align:center;white-space:nowrap">${copyBtn}${delBtn}</td></tr>`;
+      });
+      html += `</tbody></table></div></div>`;
+    }
 
     // Overall totals card at the bottom
     const allFiltered = allRows.filter(filterRow);
@@ -4908,10 +4976,71 @@
         ${isAdmin() ? `<span class="item-edit" onclick="event.stopPropagation();renameEditorPrompt('${escapeAttr(name)}')" title="Rename">✏️</span>` : ''}
       </div>`).join('') +
       (r.editor ? `<div class="dropdown-item" onclick="assignEditor('${rowId}','')" style="color:var(--text-muted)">✕ Clear</div>` : '') +
-      (isAdmin() ? `<div class="dropdown-divider"></div><div class="dropdown-add" onclick="newEditorWithTeam('${rowId}')">＋ Add new editor</div>` : '');
+      (isAdmin() ? `<div class="dropdown-divider"></div><div class="dropdown-item" onclick="assignFreelance('${rowId}')" style="color:#c084fc"><span style="font-size:14px;margin-right:6px">🧑‍💻</span>Freelance</div><div class="dropdown-add" onclick="newEditorWithTeam('${rowId}')">＋ Add new editor</div>` : '');
     document.body.appendChild(menu); positionMenu(menu, e); openMenu = menu;
   }
-  async function assignEditor(rowId, name) { const r = data.rows.find(x => x.id === rowId); if (!r) return; pushUndo(); r.editor = name||null; closeMenus(); renderActiveCRM(); await saveData(); }
+  async function assignEditor(rowId, name) { const r = data.rows.find(x => x.id === rowId); if (!r) return; pushUndo(); r.editor = name||null; if (!name) { r.freelanceEditor = null; r.freelanceCost = null; r.freelanceCurrency = null; } closeMenus(); renderActiveCRM(); await saveData(); }
+  function assignFreelance(rowId) {
+    closeMenus();
+    const r = data.rows.find(x => x.id === rowId); if (!r) return;
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center';
+    overlay.innerHTML = `<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:24px;width:340px;max-width:90vw">
+      <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:16px">Freelance Assignment</div>
+      <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px">Freelance Editor Name</label>
+      <input id="flEdName" type="text" value="${escapeAttr(r.freelanceEditor||'')}" placeholder="e.g. John" style="width:100%;padding:8px 10px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:13px;margin-bottom:12px;box-sizing:border-box">
+      <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px">Cost</label>
+      <div style="display:flex;gap:8px;margin-bottom:16px">
+        <input id="flCostVal" type="number" value="${r.freelanceCost||''}" placeholder="Amount" style="flex:1;padding:8px 10px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:13px;box-sizing:border-box">
+        <select id="flCostCur" style="padding:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:13px">
+          <option value="taka" ${(r.freelanceCurrency||'taka')==='taka'?'selected':''}>৳ Taka</option>
+          <option value="usd" ${r.freelanceCurrency==='usd'?'selected':''}>$ USD</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button onclick="this.closest('div[style*=fixed]').remove()" style="padding:8px 16px;border:1px solid var(--border);border-radius:var(--radius-sm);background:transparent;color:var(--text-muted);cursor:pointer;font-size:13px">Cancel</button>
+        <button id="flSaveBtn" style="padding:8px 16px;border:none;border-radius:var(--radius-sm);background:var(--green);color:#052e1a;font-weight:600;cursor:pointer;font-size:13px">Save</button>
+      </div>
+    </div>`;
+    document.body.appendChild(overlay);
+    overlay.querySelector('#flEdName').focus();
+    overlay.querySelector('#flSaveBtn').onclick = async () => {
+      const name = overlay.querySelector('#flEdName').value.trim();
+      const cost = parseFloat(overlay.querySelector('#flCostVal').value) || null;
+      const cur = overlay.querySelector('#flCostCur').value;
+      if (!name) { showToast('Enter a freelance editor name'); return; }
+      pushUndo();
+      r.editor = r.editor || null;
+      r.freelanceEditor = name;
+      r.freelanceCost = cost;
+      r.freelanceCurrency = cur;
+      // Auto-create salary expense
+      if (cost) {
+        const pk = r.period || activePeriodKey();
+        if (!data.expenses) data.expenses = {};
+        if (!data.expenses[pk]) data.expenses[pk] = [];
+        const existing = data.expenses[pk].find(ex => ex.type === 'salary' && ex.label === 'FL: ' + name + ' (' + (r.rawFile || r.id) + ')');
+        if (existing) {
+          existing.amount = cur === 'taka' ? cost : null;
+          existing.amountUsd = cur === 'usd' ? cost : null;
+        } else {
+          data.expenses[pk].push({
+            id: 'exp_' + Date.now() + '_' + Math.floor(Math.random()*1000),
+            type: 'salary',
+            label: 'FL: ' + name + ' (' + (r.rawFile || r.id) + ')',
+            amount: cur === 'taka' ? cost : null,
+            amountUsd: cur === 'usd' ? cost : null,
+            bonus: null
+          });
+        }
+      }
+      overlay.remove();
+      renderActiveCRM();
+      await saveData();
+      showToast(`Freelance: ${name} · ${cur === 'usd' ? '$' : '৳'}${(cost||0).toLocaleString()}`);
+    };
+    overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+  }
   function newEditorWithTeam(rowId) {
     closeMenus();
     showPrompt('Add new editor', 'Editor name:', '', (name) => {
@@ -5316,7 +5445,7 @@
       }
       return `<div class="${rowCls}" style="${extraStyle}">${badge}
         <div class="ranking-name-wrap">
-          <div class="ranking-name">${escapeHtml(t.leader)} <span style="color:${tc.main};font-weight:600;font-size:11px">· ${escapeHtml(t.name)}</span></div>
+          <div class="ranking-name" style="display:flex;align-items:center;gap:8px">${editorAvatar(t.leader, 24, tc.main)}${escapeHtml(t.leader)} <span style="color:${tc.main};font-weight:600;font-size:11px">· ${escapeHtml(t.name)}</span></div>
         </div>
         <div class="ranking-points" style="${isWinner&&stage===3?'color:#ffd700;font-size:22px':''}">${t.points}</div>
       </div>`;
@@ -5335,7 +5464,7 @@
         return `<div class="ranking-row" style="border-left:3px solid ${color.main};background:${color.soft}">
           <div class="rank-num ${rc}">${i+1}</div>
           <div class="ranking-name-wrap">
-            <div class="ranking-name">${escapeHtml(e.name)}${e.leader?'<span style="color:'+color.main+';font-size:10px;margin-left:6px">★</span>':''}${tag}</div>
+            <div class="ranking-name" style="display:flex;align-items:center;gap:8px">${editorAvatar(e.name, 24, color.main)}${escapeHtml(e.name)}${e.leader?'<span style="color:'+color.main+';font-size:10px;margin-left:6px">★</span>':''}${tag}</div>
           </div>
           <div class="ranking-points" style="color:${color.main}">${e.points}</div>
         </div>`;
