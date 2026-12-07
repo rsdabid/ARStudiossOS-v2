@@ -4449,16 +4449,16 @@
     if (md) {
       const label = md[1].trim() || md[2].trim();
       const url = md[2].trim();
-      if (isRaw) return `<a href="${escapeAttr(linkify(url))}" target="_blank" style="color:var(--text-muted);text-decoration:none;font-size:13px" onclick="event.stopPropagation()">${escapeHtml(label)}</a>`;
+      if (isRaw) return `<a href="${escapeAttr(linkify(url))}" target="_blank" style="color:var(--text);text-decoration:none;font-size:13px" onclick="event.stopPropagation()">${escapeHtml(label)}</a>`;
       return `<a href="${escapeAttr(linkify(url))}" target="_blank" class="cell-link" onclick="event.stopPropagation()">🔗 ${escapeHtml(truncate(label))}</a>`;
     }
     // Bare URL (starts with http/https or looks like a domain)
     if (/^https?:\/\//i.test(entry) || /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(entry)) {
-      if (isRaw) return `<a href="${escapeAttr(linkify(entry))}" target="_blank" style="color:var(--text-muted);text-decoration:none;font-size:13px" onclick="event.stopPropagation()">${escapeHtml(truncate(entry))}</a>`;
+      if (isRaw) return `<a href="${escapeAttr(linkify(entry))}" target="_blank" style="color:var(--text);text-decoration:none;font-size:13px" onclick="event.stopPropagation()">${escapeHtml(truncate(entry))}</a>`;
       return `<a href="${escapeAttr(linkify(entry))}" target="_blank" class="cell-link" onclick="event.stopPropagation()">🔗 ${escapeHtml(truncate(entry))}</a>`;
     }
     // Plain text
-    return `<div class="cell-text-line" style="${isRaw?'color:var(--text-muted);font-size:13px':''}">${escapeHtml(entry)}</div>`;
+    return `<div class="cell-text-line" style="${isRaw?'color:var(--text);font-size:13px':''}">${escapeHtml(entry)}</div>`;
   }
   function linkify(s) { s = String(s).trim(); if (/^https?:\/\//i.test(s)) return s; return 'https://' + s; }
   function formatDate(iso) { const d = new Date(iso + 'T00:00:00'); return d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }); }
