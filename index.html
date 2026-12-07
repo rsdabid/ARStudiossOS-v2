@@ -458,6 +458,11 @@
     image-rendering: -webkit-optimize-contrast;
   }
   #floatRobot.rb-enter { animation: rbAppear 0.7s cubic-bezier(0.34,1.56,0.64,1) forwards; }
+  @keyframes fardinWin {
+    0% { transform: scale(0.8); opacity: 0; }
+    40% { transform: scale(1.05); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
   @keyframes rbAppear {
     0% { transform: scale(0) translateY(30px); opacity:0; }
     40% { transform: scale(1.15,0.85) translateY(-4px); opacity:1; }
@@ -4784,7 +4789,10 @@
         acctRow.style.display = 'flex';
         const net = gv * 0.8;
         preview.style.display = 'block';
-        preview.innerHTML = `Gross: $${gv.toFixed(2)} · Fiverr fee 20%: −$${(gv*0.2).toFixed(2)} · <span style="color:var(--green);font-weight:700">Net: $${net.toFixed(2)}</span>`;
+        const comm = acct === 'fardin' ? Math.round(net * 0.02 * 100) / 100 : 0;
+        const commRate = monthRate(activePeriodKey()) || 125;
+        const commTaka = Math.round(comm * commRate);
+        preview.innerHTML = `Gross: $${gv.toFixed(2)} · Fiverr fee 20%: −$${(gv*0.2).toFixed(2)} · <span style="color:var(--green);font-weight:700">Net: $${net.toFixed(2)}</span>${comm ? `<br><span style="color:var(--text-muted)">Fardin 2%: <span style="color:#60a5fa">$${comm.toFixed(2)}</span> · <span style="color:#60a5fa">৳${commTaka.toLocaleString()}</span></span>` : ''}`;
         label.textContent = 'GROSS (BEFORE 20% FIVERR FEE)';
       } else if (src === 'taka') {
         acctRow.style.display = 'none';
@@ -4814,6 +4822,7 @@
       btn.onclick = () => {
         acct = btn.dataset.acct;
         updateAcctBtns();
+        updatePreview();
       };
     });
     input.addEventListener('input', updatePreview);
@@ -4835,6 +4844,8 @@
           r.revenue = Math.round(g * 0.8 * 100) / 100;
           r.revenueTakaAmount = null; r.revenueTakaRate = null;
           r.fiverrAccount = acct || null;
+          r.fardinCommission = acct === 'fardin' ? Math.round(r.revenue * 0.02 * 100) / 100 : null;
+          r.fardinCommissionTaka = acct === 'fardin' ? Math.round(r.revenue * 0.02 * (monthRate(activePeriodKey()) || 125)) : null;
         } else if (src === 'taka') {
           const sr = monthRate(activePeriodKey());
           r.revenueSource = 'taka';
@@ -4852,8 +4863,21 @@
         }
       }
       if (!r.pointCalc) r.points = null;
-      closeMenus();
-      renderActiveCRM(); await saveData();
+      if (src === 'fiverr' && acct === 'fardin' && r.fardinCommission) {
+        const commUSD = r.fardinCommission;
+        const commTK = r.fardinCommissionTaka || 0;
+        menu.innerHTML = `<div style="text-align:center;padding:16px 8px;animation:fardinWin 0.5s ease-out">
+          <div style="font-size:24px;margin-bottom:6px">💰</div>
+          <div style="font-size:13px;font-weight:700;color:var(--green-bright);margin-bottom:4px">Fardin earned</div>
+          <div style="font-size:22px;font-weight:800;color:#60a5fa;font-family:var(--font-display)">৳${commTK.toLocaleString()}</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:2px">($${commUSD.toFixed(2)} commission)</div>
+        </div>`;
+        setTimeout(() => { closeMenus(); renderActiveCRM(); }, 1400);
+        await saveData();
+      } else {
+        closeMenus();
+        renderActiveCRM(); await saveData();
+      }
     };
     menu.querySelector('#revSave').onclick = save;
     input.addEventListener('keydown', ev => {
@@ -6403,6 +6427,7 @@
     const fardinRev = fardinRows.reduce((s,r) => s + (Number(r.revenue)||0), 0);
     const anfRev = anfRows.reduce((s,r) => s + (Number(r.revenue)||0), 0);
     const untaggedFiRev = untaggedFiRows.reduce((s,r) => s + (Number(r.revenue)||0), 0);
+    const fardinCommTotal = Math.round(fardinRev * 0.02 * 100) / 100;
     const split = data.split || { Rashid:77, Fahim:18, Siam:5 };
     const splitTotal = Object.values(split).reduce((s,v) => s + (Number(v)||0), 0);
 
@@ -6494,6 +6519,10 @@
             <button type="button" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none';this.querySelector('span').textContent=this.nextElementSibling.style.display==='none'?'▸':'▾'" style="background:none;border:none;color:var(--text-muted);font-size:11px;cursor:pointer;padding:4px 0;font-family:var(--font-ui);letter-spacing:0.03em"><span>▸</span> Fiverr Account Breakdown</button>
             <div style="display:none;padding:8px 0;border-top:1px solid var(--border)">
               ${acctSection('Fardin', fardinRows, fardinRev, '#7CF2C0')}
+              ${fardinRev > 0 ? `<div style="display:flex;justify-content:space-between;padding:4px 8px;margin:-4px 0 8px 4px;font-size:11px;border-left:2px solid #7CF2C022;background:rgba(124,242,192,0.04);border-radius:0 6px 6px 0">
+                <span style="color:var(--text-muted)">Fardin 2% commission</span>
+                <span style="color:#60a5fa;font-weight:700">৳${Math.round(fardinCommTotal * (rate||125)).toLocaleString()} <span style="opacity:0.6;font-weight:400">($${fmtMoney(fardinCommTotal)})</span></span>
+              </div>` : ''}
               ${acctSection('A&F (Abid & Fahim)', anfRows, anfRev, '#60a5fa')}
               ${untaggedFiRows.length > 0 ? acctSection('Untagged', untaggedFiRows, untaggedFiRev, 'var(--text-muted)') : ''}
               ${fardinRows.length === 0 && anfRows.length === 0 ? '<div style="font-size:11px;color:var(--text-muted);padding:4px 0;font-style:italic">No Fiverr orders tagged yet — set account in the revenue editor</div>' : ''}
