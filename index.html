@@ -8353,9 +8353,20 @@
     cuSection.last = { list, total, known, pct };
     return `<div class="cu-sec"><div class="cu-h">${title}</div>${head}${rows || `<div class="cu-s" style="padding:8px 0">No computers registered yet.</div>`}</div>`;
   }
+  // Data is downloaded only when someone expands the card; it closes itself after 1 minute.
+  const cuOpen = {}, cuTimers = {};
   async function renderClaudeUsage(targetId) {
     const el = document.getElementById(targetId);
     if (!el) return;
+    if (!cuOpen[targetId]) {
+      el.innerHTML = `<div class="cu-card">
+        <div class="cu-top" onclick="cuToggle('${targetId}')" title="Expand">
+          <div class="cu-title">Claude usage limits</div>
+          <div class="cu-sum"><span class="cu-s">5-hour limit · Weekly · all models — click to view</span></div>
+          <span class="cu-chev">▾</span>
+        </div></div>`;
+      return;
+    }
     if (!cuData) el.innerHTML = `<div class="cu-card"><div class="cu-title">Claude usage limits</div><div class="cu-s">Loading…</div></div>`;
     let d;
     try { d = await cuLoad(); } catch (e) {
@@ -8379,8 +8390,8 @@
     const mine = (sx) => { const p = me && sx.list.find(x => x.name.toLowerCase() === me); if (!p || !sx.total) return null;
       return sx.known ? (p.cost / sx.total * sx.pct).toFixed(1) + '%' : Math.round(p.cost / sx.total * 100) + '% of use'; };
     const m5 = mine(s5), mW = mine(sW);
-    let open; try { open = localStorage.getItem('cu_open_' + targetId); } catch (e) {}
-    open = open == null ? targetId === 'cuFinance' : open === '1';
+    if (!cuOpen[targetId]) return;
+    const open = true;
     const chip = (l, v) => `<span class="cu-chip"><span>${l}</span><b>${v}</b></span>`;
     el.innerHTML = `<div class="cu-card ${open ? 'cu-open' : ''}">
       <div class="cu-top" onclick="cuToggle('${targetId}')" title="${open ? 'Collapse' : 'Expand'}">
@@ -8405,13 +8416,11 @@
     </div>`;
   }
   function cuToggle(targetId) {
-    const card = document.querySelector('#' + targetId + ' .cu-card');
-    if (!card) return;
-    const open = !card.classList.contains('cu-open');
-    try { localStorage.setItem('cu_open_' + targetId, open ? '1' : '0'); } catch (e) {}
+    clearTimeout(cuTimers[targetId]);
+    cuOpen[targetId] = !cuOpen[targetId];
+    if (cuOpen[targetId]) cuTimers[targetId] = setTimeout(() => { cuOpen[targetId] = false; renderClaudeUsage(targetId); }, 60000);
     renderClaudeUsage(targetId);
   }
-  setInterval(() => { if (!document.hidden && (document.getElementById('cuFinance') || document.getElementById('cuEditor'))) cuLoad(true).then(cuRenderAll).catch(() => {}); }, 120000);
   function escapeAttr(s) { return (s == null ? '' : String(s)).replace(/"/g, '&quot;'); }
   document.addEventListener('keydown', e => {
     const tgt = e.target;
