@@ -5006,7 +5006,7 @@
         ${srcBtn('fiverr','FIVERR')}
         ${srcBtn('taka','TAKA')}
       </div>
-      <div id="fiverr-acct-row" style="display:${isFiverr?'flex':'none'};gap:6px;margin-bottom:10px">
+      <div id="fiverr-acct-row" style="display:${isFiverr && fardinActive(r.period)?'flex':'none'};gap:6px;margin-bottom:10px">
         <div style="font-size:9px;color:var(--text-muted);letter-spacing:0.06em;padding:6px 0;white-space:nowrap">ACCOUNT</div>
         ${acctBtn('fardin','FARDIN',curAcct==='fardin')}
         ${acctBtn('anf','A&F',curAcct==='anf')}
@@ -5037,10 +5037,10 @@
     function updatePreview() {
       const gv = parseFloat(input.value) || 0;
       if (src === 'fiverr') {
-        acctRow.style.display = 'flex';
+        acctRow.style.display = fardinActive(r.period) ? 'flex' : 'none';
         const net = gv * 0.8;
         preview.style.display = 'block';
-        const comm = acct === 'fardin' ? Math.round(net * 0.02 * 100) / 100 : 0;
+        const comm = (acct === 'fardin' && fardinActive(r.period)) ? Math.round(net * 0.02 * 100) / 100 : 0;
         const commRate = monthRate(activePeriodKey()) || 125;
         const commTaka = Math.round(comm * commRate);
         preview.innerHTML = `Gross: $${gv.toFixed(2)} · Fiverr fee 20%: −$${(gv*0.2).toFixed(2)} · <span style="color:var(--green);font-weight:700">Net: $${net.toFixed(2)}</span>${comm ? `<br><span style="color:var(--text-muted)">Fardin 2%: <span style="color:#60a5fa">$${comm.toFixed(2)}</span> · <span style="color:#60a5fa">৳${commTaka.toLocaleString()}</span></span>` : ''}`;
@@ -5094,9 +5094,9 @@
           r.revenueGross = g;
           r.revenue = Math.round(g * 0.8 * 100) / 100;
           r.revenueTakaAmount = null; r.revenueTakaRate = null;
-          r.fiverrAccount = acct || null;
-          r.fardinCommission = acct === 'fardin' ? Math.round(r.revenue * 0.02 * 100) / 100 : null;
-          r.fardinCommissionTaka = acct === 'fardin' ? Math.round(r.revenue * 0.02 * (monthRate(activePeriodKey()) || 125)) : null;
+          r.fiverrAccount = fardinActive(r.period) ? (acct || null) : null;
+          r.fardinCommission = r.fiverrAccount === 'fardin' ? (fardinCommUSD(r) || null) : null;
+          r.fardinCommissionTaka = r.fiverrAccount === 'fardin' ? (fardinCommTaka(r) || null) : null;
         } else if (src === 'taka') {
           const sr = monthRate(activePeriodKey());
           r.revenueSource = 'taka';
@@ -5686,8 +5686,10 @@
 
   // Revenue and points only count when status === 'Done'
   function isDone(r) { return r && r.status === 'Done'; }
-  function fardinCommUSD(r) { return Math.round((Number(r.revenue) || 0) * 0.02 * 100) / 100; }
-  function fardinCommTaka(r) { return Math.round((Number(r.revenue) || 0) * 0.02 * (monthRate(r.period || activePeriodKey()) || 125)); }
+  const FARDIN_START_PERIOD = '2026-12';
+  function fardinActive(pk) { return (pk || activePeriodKey()) >= FARDIN_START_PERIOD; }
+  function fardinCommUSD(r) { return fardinActive(r.period) ? Math.round((Number(r.revenue) || 0) * 0.02 * 100) / 100 : 0; }
+  function fardinCommTaka(r) { return fardinActive(r.period) ? Math.round((Number(r.revenue) || 0) * 0.02 * (monthRate(r.period || activePeriodKey()) || 125)) : 0; }
   function projectLabel(r) {
     const first = String(r.rawFile || '').split('\n')[0].trim();
     const md = first.match(/^\[([^\]]*)\]\((.*)\)$/);
@@ -6809,6 +6811,7 @@
   // Collapsible Fardin block on Finance Overview (closed by default)
   let fardinBlockOpen = false;
   function fardinOverviewHtml(pk) {
+    if (!fardinActive(pk)) return '';
     const rows = fiverrRowsFor(pk);
     const fardin = rows.filter(r => r.fiverrAccount === 'fardin');
     const anfDone = rows.filter(r => r.fiverrAccount === 'anf' && isDone(r));
@@ -6879,8 +6882,8 @@
     if (foodOnlyMode() || pmOnlyMode()) { renderFoodOnly(pk); return; }
 
     document.querySelectorAll('#finTabs .fin-tab').forEach(b => b.classList.toggle('active', b.dataset.view === financeView));
-    document.getElementById('finTabs').style.display = '';
-    if (financeView === 'fiverr') {
+    document.getElementById('finTabs').style.display = fardinActive(pk) ? '' : 'none';
+    if (financeView === 'fiverr' && fardinActive(pk)) {
       if (syncAllFardinBonuses()) saveData();
       document.getElementById('finChartContainer').style.display = 'none';
       renderFiverrPage(pk);
