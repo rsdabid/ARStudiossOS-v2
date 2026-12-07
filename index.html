@@ -5038,7 +5038,7 @@
         const sr = monthRate(activePeriodKey());
         const usdEquiv = sr ? Math.round((gv / sr) * 100) / 100 : 0;
         preview.style.display = 'block';
-        preview.innerHTML = `৳${gv.toLocaleString()} ÷ ${sr} = <span style="color:var(--green);font-weight:700">$${usdEquiv.toFixed(2)}</span> <span style="opacity:0.6">(at selling rate)</span>`;
+        preview.innerHTML = `৳${gv.toLocaleString()} ÷ ${sr} = <span style="color:var(--green);font-weight:700">$${usdEquiv.toFixed(2)}</span> <span style="opacity:0.6">(at Payoneer rate)</span>`;
         label.textContent = 'AMOUNT IN TAKA (৳)';
       } else {
         acctRow.style.display = 'none';
@@ -5817,7 +5817,9 @@
     }
     return Number(data.monthRates[pk]) || 0;
   }
+  // Single Payoneer rate now; the old separate card rate is no longer used
   function monthCardRate(pk) {
+    return monthRate(pk);
     pk = pk || activePeriodKey();
     if (!data.monthCardRates) data.monthCardRates = {};
     const v = data.monthCardRates[pk];
@@ -5833,12 +5835,12 @@
     if (e.type === 'salary') return false;
     return (e.name||'').toLowerCase().includes('card');
   }
-  // Taka value of one expense, using the same rules as periodFinancials (card rate for card spend)
+  // Taka value of one expense at this month's Payoneer rate
   function expenseTaka(e, pk) {
     const tk = (Number(e.taka) || 0) + (Number(e.bonus) || 0);
     if (tk) return tk;
     const usd = Number(e.usd) || 0;
-    return Math.round(usd * (isCardExpense(e) ? monthCardRate(pk) : monthRate(pk)));
+    return Math.round(usd * monthRate(pk));
   }
   function fardinCommissionForPeriod(pk) {
     return data.rows.filter(r => (r.period || currentPeriodKey()) === pk && isDone(r) && r.revenueSource === 'fiverr' && r.fiverrAccount === 'fardin')
@@ -5880,30 +5882,24 @@
   function periodFinancials(pk) {
     pk = pk || activePeriodKey();
     const sr = monthRate(pk);
-    const cr = monthCardRate(pk);
     const grossUSD = periodRevenue(pk);
     const list = data.expenses[pk] || [];
     const takaRevRaw = Number((data.takaRevenue||{})[pk]) || 0;
-    let fiverUSD = 0, cardUSD = 0, takaExp = 0;
+    let usdExp = 0, takaExp = 0;
     list.forEach(e => {
       const tk = (Number(e.taka)||0) + (Number(e.bonus)||0);
-      const usd = e.usd != null ? (Number(e.usd)||0) : null;
-      if (isFiverDeduction(e)) {
-        fiverUSD += usd != null ? usd : (tk && sr ? Math.round((tk/sr)*100)/100 : 0);
-      } else if (isCardExpense(e)) {
-        cardUSD += usd != null ? usd : (tk && cr ? Math.round((tk/cr)*100)/100 : 0);
-      } else {
-        takaExp += (tk || !usd) ? tk : Math.round(usd * sr);
-      }
+      if (tk) takaExp += tk;
+      else usdExp += Number(e.usd) || 0;
     });
-    const netUSD = grossUSD - fiverUSD;
+    usdExp = Math.round(usdExp * 100) / 100;
+    const netUSD = Math.round((grossUSD - usdExp) * 100) / 100;
     const revTaka = Math.round(netUSD * sr) + takaRevRaw;
-    const cardTaka = Math.round(cardUSD * cr);
-    const totalExpTaka = takaExp + cardTaka;
+    const totalExpTaka = takaExp;
     const profitTaka = revTaka - totalExpTaka;
-    return { grossUSD, fiverUSD, netUSD, sellRate:sr, cardRate:cr,
-             revTaka, takaExp, cardUSD, cardTaka, totalExpTaka, profitTaka };
+    return { grossUSD, usdExp, fiverUSD: usdExp, netUSD, sellRate:sr, cardRate:sr,
+             revTaka, takaExp, cardUSD: 0, cardTaka: 0, totalExpTaka, profitTaka };
   }
+
   function taka(usd, rate) { return Math.round((Number(usd)||0) * (Number(rate)||0)); }
   function fmtMoney(n) {
     n = Number(n) || 0;
@@ -6864,7 +6860,7 @@
     html += `<div class="fv-section"><div class="fv-section-head"><span class="fv-dot" style="background:#ffcf4a"></span>Fardin — month by month</div>
       <div class="fv-table-wrap"><table class="fv-table"><thead><tr><th>Period</th><th class="num">Orders</th><th class="num">Done</th><th class="num">Net (done)</th><th class="num">Fardin 2%</th></tr></thead>
       <tbody>${histRows || '<tr><td colspan="5" class="fv-empty">No Fardin orders yet</td></tr>'}</tbody></table></div></div>`;
-    html += `<div class="fv-note">Commission = 2% of the net amount after Fiverr’s 20% fee, at each month’s selling rate (this month ${rate}৳). Only Done orders count; the earned amount is added to Fardin’s salary Bonus automatically, so it comes out of that month’s profit.</div>`;
+    html += `<div class="fv-note">Commission = 2% of the net amount after Fiverr’s 20% fee, at each month’s Payoneer rate (this month ${rate}৳). Only Done orders count; the earned amount is added to Fardin’s salary Bonus automatically, so it comes out of that month’s profit.</div>`;
     document.getElementById('financeContent').innerHTML = html;
   }
 
@@ -6919,23 +6915,18 @@
 
     let html = '';
 
-    // Two exchange rates for the month
+    // Payoneer rate for the month
     html += `
       <div class="fin-card" style="margin-bottom:16px">
         <div class="rate-bar" style="flex-wrap:wrap;gap:12px">
           <div style="flex:1;min-width:200px">
-            <div class="notes-label" style="color:var(--green)">Exchange Rates — ${escapeHtml(periodKeyToLabel(pk))}</div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:3px">Selling rate for revenue & local expenses · Card rate for online purchases</div>
+            <div class="notes-label" style="color:var(--green)">Payoneer Rate — ${escapeHtml(periodKeyToLabel(pk))}</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:3px">Used for every dollar amount this month · dollar expenses are taken off dollar revenue first</div>
           </div>
           <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
             <div class="rate-bar-input">
-              <span class="rate-eq" style="font-size:11px">Selling</span>
+              <span class="rate-eq" style="font-size:11px">1 $ =</span>
               <input type="number" class="rate-input" style="width:76px;font-size:15px" value="${rate}" onchange="updateMonthRate(this.value)">
-              <span class="rate-label" style="font-size:14px">৳</span>
-            </div>
-            <div class="rate-bar-input">
-              <span class="rate-eq" style="font-size:11px">Card</span>
-              <input type="number" class="rate-input" style="width:76px;font-size:15px" value="${cardRate}" onchange="updateMonthCardRate(this.value)">
               <span class="rate-label" style="font-size:14px">৳</span>
             </div>
           </div>
@@ -7014,12 +7005,11 @@
             </div>
           </div>`;
         })() : ''}
-        ${fin.fiverUSD > 0 ? `<div class="fin-stat"><span class="label">Fiverr/Platform Deductions</span><span class="val neg">- $${fmtMoney(fin.fiverUSD)}</span></div>` : ''}
-        ${fin.fiverUSD > 0 ? `<div class="fin-stat"><span class="label">Net USD</span><span class="val rev">$${fmtMoney(fin.netUSD)}</span></div>` : ''}
+        ${fin.usdExp > 0 ? `<div class="fin-stat"><span class="label">Dollar Expenses <span style="font-size:10px;color:var(--text-muted);opacity:0.7">(Fiverr, subscriptions, anything paid in $)</span></span><span class="val neg">- $${fmtMoney(fin.usdExp)}</span></div>` : ''}
+        ${fin.usdExp > 0 ? `<div class="fin-stat"><span class="label">Net USD</span><span class="val rev">$${fmtMoney(fin.netUSD)}</span></div>` : ''}
         ${takaRevenueRaw > 0 ? `<div class="fin-stat"><span class="label">+ Taka Revenue</span><span class="val rev">৳ ${takaRevenueRaw.toLocaleString()}</span></div>` : ''}
         <div class="fin-stat" style="border-top:1px dashed var(--border);padding-top:10px;margin-top:6px"><span class="label" style="font-weight:700;color:var(--text)">Revenue in Taka <span style="font-size:10px;color:var(--text-muted);opacity:0.7;font-weight:400">(at ${rate}৳)</span></span><span class="val rev" style="font-weight:700">৳ ${fin.revTaka.toLocaleString()}</span></div>
-        <div class="fin-stat"><span class="label">Local Expenses <span style="font-size:10px;color:var(--text-muted);opacity:0.7">(salaries, food, office)</span></span><span class="val neg">- ৳ ${fin.takaExp.toLocaleString()}</span></div>
-        ${fin.cardUSD > 0 ? `<div class="fin-stat"><span class="label">Card Expenses <span style="font-size:10px;color:var(--text-muted);opacity:0.7">($${fmtMoney(fin.cardUSD)} × ${cardRate}৳)</span></span><span class="val neg">- ৳ ${fin.cardTaka.toLocaleString()}</span></div>` : ''}
+        <div class="fin-stat"><span class="label">Taka Expenses <span style="font-size:10px;color:var(--text-muted);opacity:0.7">(salaries, food, office)</span></span><span class="val neg">- ৳ ${fin.takaExp.toLocaleString()}</span></div>
           <div class="fin-big">
             <div style="display:flex;align-items:center;justify-content:center;gap:6px">
               <span style="color:var(--text-muted);font-size:22px;font-weight:700;font-family:var(--font-display)">৳</span>
@@ -7071,8 +7061,7 @@
       : rows.map(e => {
           const usd = expenseUSD(e, rate);
           const tk = e.taka != null ? e.taka : expenseTaka(e, pk);
-          const badge = isFiverDeduction(e) ? '<span style="display:inline-block;font-size:9px;padding:1px 5px;border-radius:4px;background:rgba(239,68,68,0.15);color:#f87171;margin-left:5px;vertical-align:middle">FIVERR</span>'
-            : isCardExpense(e) ? '<span style="display:inline-block;font-size:9px;padding:1px 5px;border-radius:4px;background:rgba(59,130,246,0.15);color:#60a5fa;margin-left:5px;vertical-align:middle">CARD</span>' : '';
+          const badge = (!(Number(e.taka)||0) && !(Number(e.bonus)||0) && Number(e.usd)) ? '<span style="display:inline-block;font-size:9px;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,0.06);color:var(--text-muted);margin-left:5px;vertical-align:middle">$</span>' : '';
           return `<tr>
             <td><div class="exp-cell ${e.name?'':'empty'}" onclick="editExpense(event,'${e.id}','name')">${e.name?escapeHtml(e.name):'Name'}${badge}</div>${e.createdAt?`<div style="font-size:9px;color:var(--text-muted);opacity:0.6;padding:0 8px">${fmtTS(e.createdAt)}</div>`:''}</td>
             <td><div class="exp-cell ${e.taka?'':'empty'}" onclick="editExpense(event,'${e.id}','taka')">${tk?`<span style="color:var(--green-bright)">৳ ${Number(tk).toLocaleString()}</span>`:'৳ 0'}</div></td>
@@ -7744,18 +7733,16 @@
     L.push('           ' + label);
     L.push(HR);
     L.push('');
-    L.push('Selling rate:  1 USD = ' + rate + ' BDT');
-    L.push('Card rate:     1 USD = ' + cardRate + ' BDT');
+    L.push('Payoneer rate: 1 USD = ' + rate + ' BDT');
     L.push('Generated: ' + new Date().toLocaleString());
     L.push('');
     L.push('SUMMARY');
     L.push(hr);
     L.push(pad('USD Revenue', 28) + money(fin.grossUSD));
-    if (fin.fiverUSD > 0) L.push(pad('Fiverr Deductions', 28) + '- ' + money(fin.fiverUSD));
-    if (fin.fiverUSD > 0) L.push(pad('Net USD', 28) + money(fin.netUSD));
+    if (fin.usdExp > 0) L.push(pad('Dollar Expenses', 28) + '- ' + money(fin.usdExp));
+    if (fin.usdExp > 0) L.push(pad('Net USD', 28) + money(fin.netUSD));
     L.push(pad('Revenue in Taka (x' + rate + ')', 28) + tk(fin.revTaka));
-    L.push(pad('Local Expenses', 28) + '- ' + tk(fin.takaExp));
-    if (fin.cardUSD > 0) L.push(pad('Card Expenses ($' + fmtMoney(fin.cardUSD) + 'x' + cardRate + ')', 28) + '- ' + tk(fin.cardTaka));
+    L.push(pad('Taka Expenses', 28) + '- ' + tk(fin.takaExp));
     L.push(pad('NET PROFIT', 28) + tk(profitTk) + '   (~' + money(rate ? Math.round((profitTk/rate)*100)/100 : 0) + ')');
     L.push('');
     L.push('PROFIT SPLIT (after expenses)');
