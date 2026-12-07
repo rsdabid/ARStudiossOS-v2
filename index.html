@@ -1093,9 +1093,10 @@
   }
   .app-layout.sidebar-collapsed .app-main {
     margin-left: 0;
+    width: 100%;
   }
   .app-main {
-    transition: margin-left 0.25s var(--ease-out);
+    transition: margin-left 0.25s var(--ease-out), width 0.25s var(--ease-out);
   }
   .sidebar-toggle {
     position: fixed;
@@ -1249,7 +1250,7 @@
     margin-left: 240px;
     padding: 24px 32px;
     min-width: 0;
-    max-width: 1200px;
+    width: calc(100% - 240px);
   }
   /* Hide old elements in sidebar mode */
   #navTabs.sidebar-mode { display: none !important; }
@@ -1264,7 +1265,9 @@
       z-index: 500;
     }
     .sidebar.open { transform: translateX(0); }
-    .app-main { margin-left: 0; padding: 16px; }
+    .app-main { margin-left: 0; padding: 16px; width: 100%; }
+    .app-main table { display: block; overflow-x: auto; }
+    .sidebar-toggle { top: 12px; left: 12px; }
     .sidebar-overlay {
       display: none; position: fixed; inset: 0;
       background: rgba(0,0,0,0.5); z-index: 499;
