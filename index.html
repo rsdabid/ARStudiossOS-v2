@@ -1856,7 +1856,7 @@
       data.lastRolloverFor = s.last_rollover_for || null;
       data.priorityClients = s.priority_clients || [];
       data.defaultSalaries = (s.default_salaries && s.default_salaries.length) ? s.default_salaries : JSON.parse(JSON.stringify(DEFAULT_DATA.defaultSalaries));
-      data.editorAvatars = s.editor_avatars || {};
+      data.editorAvatars = (s.rates && s.rates._avatars) || {};
 
       // Period settings → per-period maps
       data.monthRates = {};
@@ -1977,8 +1977,10 @@
       // 1. Settings
       const sMap = { adminPass:'admin_pass', editorPass:'editor_pass', split:'split',
                      pointTiers:'point_tiers', rates:'rates', lastRolloverFor:'last_rollover_for',
-                     priorityClients:'priority_clients', defaultSalaries:'default_salaries',
-                     editorAvatars:'editor_avatars' };
+                     priorityClients:'priority_clients', defaultSalaries:'default_salaries' };
+      // editorAvatars is stored inside the rates JSONB column (no schema change needed)
+      if (!data.rates) data.rates = {};
+      data.rates._avatars = data.editorAvatars || {};
       const sChanged = {};
       let hasSC = false;
       for (const [jsK, dbK] of Object.entries(sMap)) {
