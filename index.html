@@ -1103,7 +1103,7 @@
     flex-shrink: 0;
   }
   .sidebar-logo img {
-    height: 36px;
+    height: 27px;
     width: auto;
     display: block;
     pointer-events: none;
@@ -1215,7 +1215,7 @@
     .sidebar .nav-tab { width: 36px; height: 36px; }
     .sidebar-bottom button { width: 36px; height: 36px; }
     .sidebar-logo { height: 60px; }
-    .sidebar-logo img { height: 30px; }
+    .sidebar-logo img { height: 22px; }
     .app-main { margin-left: 48px; padding: 12px; width: calc(100% - 48px); }
     .app-main table { display: block; overflow-x: auto; }
     .sidebar-overlay { display: none; }
@@ -4203,53 +4203,6 @@
       html += `</tbody></table></div></div>`;
     });
 
-    // Freelance section at the bottom
-    const freelanceRows = allRows.filter(r => r.freelanceEditor && filterRow(r));
-    if (freelanceRows.length > 0 || isAdmin()) {
-      const flDone = freelanceRows.filter(r => r.status === 'Done');
-      const flInProg = freelanceRows.filter(r => r.status !== 'Done');
-      const flRev = flDone.reduce((s,r) => s + (Number(r.revenue)||0), 0);
-      const flCost = freelanceRows.reduce((s,r) => s + (Number(r.freelanceCost)||0), 0);
-      const flCurrency = freelanceRows[0]?.freelanceCurrency || 'taka';
-      html += `<div class="client-section" style="margin-bottom:32px;margin-top:16px;border-top:2px solid var(--border);padding-top:20px">
-        <div class="client-section-header">
-          <div style="display:flex;align-items:center;gap:12px">
-            <div class="client-avatar" style="background:#9333ea;color:#fff">FL</div>
-            <div>
-              <div style="font-size:16px;font-weight:700;color:var(--text);font-family:var(--font-display);letter-spacing:-0.01em">Freelance Projects</div>
-              <div style="font-size:11px;color:var(--text-muted);margin-top:2px">${freelanceRows.length} project${freelanceRows.length===1?'':'s'} · Cost: ${flCurrency === 'usd' ? '$' : '৳'}${flCost.toLocaleString()}</div>
-            </div>
-          </div>
-        </div>
-        <div class="table-wrap" style="margin-top:10px">
-          <table class="crm">
-            <thead><tr>
-              <th style="width:36px">#</th>
-              ${cols.map(c => `<th>${escapeHtml(c.label)}</th>`).join('')}
-              <th>FL Editor</th>
-              <th>Cost</th>
-              <th style="width:60px"></th>
-            </tr></thead>
-            <tbody>`;
-      if (freelanceRows.length === 0) {
-        html += `<tr><td colspan="${cols.length+4}" style="padding:18px;text-align:center;color:var(--text-muted);font-size:12px;font-style:italic">No freelance projects this period</td></tr>`;
-      }
-      freelanceRows.forEach((r, idx) => {
-        const num = `<td><div class="cell row-num">${idx + 1}</div></td>`;
-        const cells = cols.map(c => renderCell(r, c)).join('');
-        const flEdCell = `<td><div class="cell" ${isAdmin()?`onclick="assignFreelance('${r.id}')" style="cursor:pointer;`:'style="'}color:#c084fc;font-weight:600;font-size:12px">${escapeHtml(r.freelanceEditor||'')}</div></td>`;
-        const costSymbol = r.freelanceCurrency === 'usd' ? '$' : '৳';
-        const flCostCell = `<td><div class="cell" ${isAdmin()?`onclick="assignFreelance('${r.id}')" style="cursor:pointer;`:'style="'}font-weight:600;font-size:12px;color:var(--text)">${r.freelanceCost ? costSymbol + Number(r.freelanceCost).toLocaleString() : ''}</div></td>`;
-        const copyBtn = `<span class="row-action" onclick="event.stopPropagation();copyRow('${r.id}')" title="Copy row" style="cursor:pointer;opacity:0.4;margin-right:6px;display:inline-flex;vertical-align:middle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span>`;
-        const delBtn = canDeleteRow(r) ? `<span class="row-delete" onclick="deleteRow('${r.id}')" title="Delete row" style="display:inline-flex;vertical-align:middle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span>` : '';
-        html += `<tr data-row="${r.id}">${num}${cells}${flEdCell}${flCostCell}<td style="text-align:center;white-space:nowrap">${copyBtn}${delBtn}</td></tr>`;
-      });
-      if (isAdmin()) {
-        html += `<tr class="shadow-row"><td colspan="${cols.length+4}" style="text-align:right"><div class="shadow-actions"><button class="btn-tb" onclick="assignFreelance(null)">＋ Add Freelance Project</button></div></td></tr>`;
-      }
-      html += `</tbody></table></div></div>`;
-    }
-
     // Overall totals card at the bottom
     const allFiltered = allRows.filter(filterRow);
     const allDone = allFiltered.filter(r => r.status === 'Done');
@@ -4274,6 +4227,69 @@
         </div>
       </div>
     </div>`;
+
+    // Freelance section — very bottom of the Editors page
+    const freelanceRows = allRows.filter(r => r.freelanceEditor && filterRow(r));
+    if (freelanceRows.length > 0 || isAdmin()) {
+      const flDoneRev = freelanceRows.filter(r => r.status === 'Done').reduce((s,r) => s + (Number(r.revenue)||0), 0);
+      const flTaka = freelanceRows.filter(r => r.freelanceCurrency !== 'usd').reduce((s,r) => s + (Number(r.freelanceCost)||0), 0);
+      const flUsd = freelanceRows.filter(r => r.freelanceCurrency === 'usd').reduce((s,r) => s + (Number(r.freelanceCost)||0), 0);
+      const costParts = [];
+      if (flTaka) costParts.push('৳' + flTaka.toLocaleString());
+      if (flUsd) costParts.push('$' + flUsd.toLocaleString());
+      const costLabel = costParts.length ? costParts.join(' + ') : '৳0';
+      const hasRevCol = cols.some(c => c.id === 'revenue');
+      const flHead = cols.map(c => {
+        const label = c.id === 'editor' ? 'Freelancer' : c.label;
+        const th = `<th>${escapeHtml(label)}</th>`;
+        return c.id === 'revenue' ? th + '<th>Cost</th>' : th;
+      }).join('') + (hasRevCol ? '' : '<th>Cost</th>');
+      const nCols = cols.length + 3;
+      const flClick = r => isAdmin() ? `onclick="assignFreelance('${r.id}')" title="Edit freelancer / cost" style="cursor:pointer;` : 'style="';
+      const flCostCell = r => {
+        const sym = r.freelanceCurrency === 'usd' ? '$' : '৳';
+        const val = r.freelanceCost ? sym + Number(r.freelanceCost).toLocaleString() : (isAdmin() ? '<span style="color:var(--text-muted);font-style:italic;font-weight:400">Set cost</span>' : '');
+        return `<td><div class="cell" ${flClick(r)}font-weight:600;color:var(--text)">${val}</div></td>`;
+      };
+      html += `<div class="client-section" style="margin-top:32px;margin-bottom:32px;border-top:2px solid var(--border);padding-top:24px">
+        <div class="client-section-header">
+          <div style="display:flex;align-items:center;gap:12px">
+            <div class="client-avatar" style="background:#9333ea;color:#fff">FL</div>
+            <div>
+              <div style="font-size:16px;font-weight:700;color:var(--text);font-family:var(--font-display);letter-spacing:-0.01em">Freelance Projects</div>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:2px">${freelanceRows.length} project${freelanceRows.length===1?'':'s'} · Cost: ${costLabel}</div>
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap" style="margin-top:10px">
+          <table class="crm">
+            <thead><tr>
+              <th style="width:36px">#</th>
+              ${flHead}
+              <th style="width:60px"></th>
+            </tr></thead>
+            <tbody>`;
+      if (freelanceRows.length === 0) {
+        html += `<tr><td colspan="${nCols}" style="padding:18px;text-align:center;color:var(--text-muted);font-size:12px;font-style:italic">No freelance projects this period</td></tr>`;
+      }
+      freelanceRows.forEach((r, idx) => {
+        const num = `<td><div class="cell row-num">${idx + 1}</div></td>`;
+        const cells = cols.map(c => {
+          if (c.id === 'editor') return `<td><div class="cell" ${flClick(r)}color:#c084fc;font-weight:600">${escapeHtml(r.freelanceEditor||'')}</div></td>`;
+          const cell = renderCell(r, c);
+          return c.id === 'revenue' ? cell + flCostCell(r) : cell;
+        }).join('') + (hasRevCol ? '' : flCostCell(r));
+        const copyBtn = `<span class="row-action" onclick="event.stopPropagation();copyRow('${r.id}')" title="Copy row" style="cursor:pointer;opacity:0.4;margin-right:6px;display:inline-flex;vertical-align:middle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span>`;
+        const delBtn = canDeleteRow(r) ? `<span class="row-delete" onclick="deleteRow('${r.id}')" title="Delete row" style="display:inline-flex;vertical-align:middle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span>` : '';
+        html += `<tr data-row="${r.id}">${num}${cells}<td style="text-align:center;white-space:nowrap">${copyBtn}${delBtn}</td></tr>`;
+      });
+      const footCells = cols.map(c => {
+        if (c.id === 'revenue') return `<td><div style="font-size:13px;font-weight:700;color:var(--green)">$${flDoneRev.toLocaleString()}</div></td><td><div style="font-size:13px;font-weight:700;color:var(--text)">${costLabel}</div></td>`;
+        return '<td></td>';
+      }).join('') + (hasRevCol ? '' : `<td><div style="font-size:13px;font-weight:700;color:var(--text)">${costLabel}</div></td>`);
+      html += `<tr class="shadow-row"><td></td>${footCells}<td style="text-align:right">${isAdmin() ? `<div class="shadow-actions"><button class="btn-tb" onclick="assignFreelance(null)">＋ Add Freelance Project</button></div>` : ''}</td></tr>`;
+      html += `</tbody></table></div></div>`;
+    }
 
     grouped.innerHTML = html;
   }
@@ -4992,7 +5008,27 @@
       (isAdmin() ? `<div class="dropdown-divider"></div><div class="dropdown-item" onclick="assignFreelance('${rowId}')" style="color:#c084fc"><span style="font-size:14px;margin-right:6px">🧑‍💻</span>Freelance</div><div class="dropdown-add" onclick="newEditorWithTeam('${rowId}')">＋ Add new editor</div>` : '');
     document.body.appendChild(menu); positionMenu(menu, e); openMenu = menu;
   }
-  async function assignEditor(rowId, name) { const r = data.rows.find(x => x.id === rowId); if (!r) return; pushUndo(); r.editor = name||null; if (!name) { r.freelanceEditor = null; r.freelanceCost = null; r.freelanceCurrency = null; } closeMenus(); renderActiveCRM(); await saveData(); }
+  async function assignEditor(rowId, name) { const r = data.rows.find(x => x.id === rowId); if (!r) return; pushUndo(); r.editor = name||null; if (r.freelanceEditor) { syncFreelanceExpense(r, true); r.freelanceEditor = null; r.freelanceCost = null; r.freelanceCurrency = null; } closeMenus(); renderActiveCRM(); await saveData(); }
+  // One salary expense per freelance project, id-linked so edits update it in place
+  function syncFreelanceExpense(r, remove) {
+    const pk = r.period || activePeriodKey();
+    if (!data.expenses) data.expenses = {};
+    if (!data.expenses[pk]) data.expenses[pk] = [];
+    const list = data.expenses[pk];
+    const expId = 'efl_' + r.id;
+    const existing = list.find(ex => ex.id === expId);
+    const cost = Number(r.freelanceCost) || 0;
+    if (remove || !r.freelanceEditor || !cost) {
+      if (existing) list.splice(list.indexOf(existing), 1);
+      return;
+    }
+    const project = String(r.rawFile || '').replace(/^\[([^\]]*)\]\(.*\)$/, '$1').trim();
+    const exp = existing || { id: expId, type: 'salary', salaryKind: 'salary', bonus: null, notes: '', createdAt: new Date().toISOString() };
+    exp.name = 'Freelance: ' + r.freelanceEditor + (project ? ' — ' + project.slice(0, 40) : '');
+    exp.taka = r.freelanceCurrency === 'usd' ? null : cost;
+    exp.usd = r.freelanceCurrency === 'usd' ? cost : null;
+    if (!existing) list.push(exp);
+  }
   function assignFreelance(rowId) {
     closeMenus();
     const isNew = !rowId;
@@ -5036,30 +5072,11 @@
         });
         data.rows.push(r);
       }
-      r.editor = r.editor || null;
+      r.editor = null;
       r.freelanceEditor = name;
       r.freelanceCost = cost;
       r.freelanceCurrency = cur;
-      // Auto-create salary expense
-      if (cost) {
-        const pk = r.period || activePeriodKey();
-        if (!data.expenses) data.expenses = {};
-        if (!data.expenses[pk]) data.expenses[pk] = [];
-        const existing = data.expenses[pk].find(ex => ex.type === 'salary' && ex.label === 'FL: ' + name + ' (' + (r.rawFile || r.id) + ')');
-        if (existing) {
-          existing.amount = cur === 'taka' ? cost : null;
-          existing.amountUsd = cur === 'usd' ? cost : null;
-        } else {
-          data.expenses[pk].push({
-            id: 'exp_' + Date.now() + '_' + Math.floor(Math.random()*1000),
-            type: 'salary',
-            label: 'FL: ' + name + ' (' + (r.rawFile || r.id) + ')',
-            amount: cur === 'taka' ? cost : null,
-            amountUsd: cur === 'usd' ? cost : null,
-            bonus: null
-          });
-        }
-      }
+      syncFreelanceExpense(r);
       overlay.remove();
       renderActiveCRM();
       await saveData();
@@ -5219,6 +5236,7 @@
         deletedBy: deletedBy
       });
       data.rows = data.rows.filter(x => x.id !== rowId);
+      if (r.freelanceEditor) syncFreelanceExpense(r, true);
       renderCRM();
       if (currentPage === 'clients') renderClientsCRM();
       await saveData();
@@ -5274,6 +5292,7 @@
     delete restored.deletedAt;
     delete restored.deletedBy;
     data.rows.push(restored);
+    if (restored.freelanceEditor) syncFreelanceExpense(restored);
     data.recycleBin.splice(idx, 1);
     renderRecycleBin();
     renderAll();
