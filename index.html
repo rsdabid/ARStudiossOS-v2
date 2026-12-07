@@ -1146,6 +1146,15 @@
   .fv-status { font-size: 11px; font-weight: 600; color: var(--text-muted); }
   .fv-status.done { color: #00c875; }
   .fv-note { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .fv-head-right { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--text-muted); }
+  .fv-head-right a { color: var(--text-dim); text-decoration: none; }
+  .fv-head-right a:hover { color: var(--text); text-decoration: underline; }
+  .fv-hint { font-size: 12px; color: var(--text-muted); margin: -4px 0 10px; }
+  .fv-pending { font-size: 10px; color: var(--text-muted); font-weight: 500; }
+  .fv-tag { display: inline-flex; gap: 4px; }
+  .fv-tag button { padding: 4px 10px; font: 600 11px var(--font-ui); color: var(--text-dim); background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+  .fv-tag button:hover { color: var(--text); border-color: var(--border-bright); }
+  .fv-table tr.fv-current td { background: rgba(255,207,74,0.04); }
   @media (max-width: 900px) { .fv-cards { grid-template-columns: repeat(2, minmax(0,1fr)); } }
   .flat-stats {
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -6762,53 +6771,100 @@
   let financeView = 'overview';
   function setFinanceView(v) { financeView = v; renderFinance(); }
 
+  // ===== Fiverr / Fardin sheets (shared by Overview and the Fiverr & Commission tab) =====
+  function fvGross(r) { return Number(r.revenueGross != null ? r.revenueGross : (Number(r.revenue) || 0) / 0.8) || 0; }
+  function fvNet(r) { return Number(r.revenue) || 0; }
+  function fvSum(list, fn) { return list.reduce((s, r) => s + fn(r), 0); }
+  function fvMoney(v) { return '$' + fmtMoney(Math.round(v * 100) / 100); }
+  function fiverrRowsFor(pk) { return data.rows.filter(r => (r.period || currentPeriodKey()) === pk && r.revenueSource === 'fiverr'); }
+
+  function fiverrSheet(title, list, opts) {
+    opts = opts || {};
+    const withComm = !!opts.withComm, tag = !!opts.tagButtons && isAdmin();
+    const cols = 8 + (withComm ? 1 : 0) + (tag ? 1 : 0);
+    const head = `<tr><th>#</th><th>Project</th><th>Editor</th><th>Status</th><th>Deadline</th><th class="num">Gross</th><th class="num">Fiverr 20%</th><th class="num">Net</th>${withComm ? '<th class="num">Fardin 2%</th>' : ''}${tag ? '<th>Account</th>' : ''}</tr>`;
+    const body = list.length ? list.map((r, i) => `<tr>
+        <td class="muted">${i + 1}</td>
+        <td>${escapeHtml(projectLabel(r))}</td>
+        <td class="muted">${escapeHtml(r.editor || r.freelanceEditor || '—')}</td>
+        <td><span class="fv-status ${isDone(r) ? 'done' : ''}">${escapeHtml(r.status || '—')}</span></td>
+        <td class="muted">${r.deadline ? formatDate(r.deadline) : '—'}</td>
+        <td class="num">${fvMoney(fvGross(r))}</td>
+        <td class="num muted">−${fvMoney(fvGross(r) - fvNet(r))}</td>
+        <td class="num strong">${fvMoney(fvNet(r))}</td>
+        ${withComm ? `<td class="num ${isDone(r) ? 'fv-gold' : 'muted'}">৳${fardinCommTaka(r).toLocaleString()}${isDone(r) ? '' : ' <span class="fv-pending">pending</span>'}</td>` : ''}
+        ${tag ? `<td><div class="fv-tag"><button onclick="tagFiverrAccount('${r.id}','fardin')">Fardin</button><button onclick="tagFiverrAccount('${r.id}','anf')">A&amp;F</button></div></td>` : ''}
+      </tr>`).join('')
+      : `<tr><td colspan="${cols}" class="fv-empty">${opts.empty || 'No orders this period'}</td></tr>`;
+    const done = list.filter(isDone);
+    const foot = list.length ? `<tr class="fv-total"><td></td><td>Total · ${done.length} of ${list.length} done</td><td></td><td></td><td></td>
+        <td class="num">${fvMoney(fvSum(list, fvGross))}</td><td class="num muted">−${fvMoney(fvSum(list, fvGross) - fvSum(list, fvNet))}</td><td class="num strong">${fvMoney(fvSum(list, fvNet))}</td>
+        ${withComm ? `<td class="num fv-gold">৳${fvSum(done, fardinCommTaka).toLocaleString()}</td>` : ''}${tag ? '<td></td>' : ''}</tr>` : '';
+    return `<div class="fv-section"><div class="fv-section-head"><span class="fv-dot" style="background:${opts.color || 'var(--text-muted)'}"></span>${title}<span class="fv-count">${list.length}</span>${opts.right || ''}</div>
+      ${opts.hint ? `<div class="fv-hint">${opts.hint}</div>` : ''}
+      <div class="fv-table-wrap"><table class="fv-table"><thead>${head}</thead><tbody>${body}${foot}</tbody></table></div></div>`;
+  }
+
+  // Fardin's sheet for one period — shown at the top of Finance Overview
+  function fardinOverviewHtml(pk) {
+    const rows = fiverrRowsFor(pk);
+    const fardin = rows.filter(r => r.fiverrAccount === 'fardin');
+    const untagged = rows.filter(r => !r.fiverrAccount);
+    const earned = fvSum(fardin.filter(isDone), fardinCommTaka);
+    const pending = fvSum(fardin.filter(r => !isDone(r)), fardinCommTaka);
+    const right = `<span class="fv-head-right"><span class="fv-gold">৳${earned.toLocaleString()} earned</span>${pending ? ` · ৳${pending.toLocaleString()} pending` : ''} · <a href="#" onclick="setFinanceView('fiverr');return false">All Fiverr orders &amp; history →</a></span>`;
+    let html = fiverrSheet('Fardin’s Fiverr projects', fardin, { withComm: true, color: '#ffcf4a', right,
+      empty: 'No Fiverr projects tagged to Fardin this period' });
+    if (untagged.length) html += fiverrSheet('Fiverr projects without an account', untagged, { tagButtons: true,
+      hint: 'These were added before the Fardin / A&amp;F option existed or without picking one. Tag them so Fardin’s commission is counted.' });
+    return html;
+  }
+
+  async function tagFiverrAccount(rowId, acct) {
+    if (!isAdmin()) return;
+    const r = data.rows.find(x => x.id === rowId); if (!r) return;
+    pushUndo();
+    r.fiverrAccount = acct;
+    r.fardinCommission = acct === 'fardin' ? fardinCommUSD(r) : null;
+    r.fardinCommissionTaka = acct === 'fardin' ? fardinCommTaka(r) : null;
+    renderFinance();
+    await saveData();
+    showToast(acct === 'fardin' ? `Tagged to Fardin · ৳${fardinCommTaka(r).toLocaleString()}` : 'Tagged to A&F');
+  }
+
   function renderFiverrPage(pk) {
     const rate = monthRate(pk) || 125;
-    const rows = data.rows.filter(r => (r.period || currentPeriodKey()) === pk && r.revenueSource === 'fiverr');
-    const gross = r => Number(r.revenueGross != null ? r.revenueGross : (Number(r.revenue) || 0) / 0.8) || 0;
-    const net = r => Number(r.revenue) || 0;
-    const sum = (list, fn) => list.reduce((s, r) => s + fn(r), 0);
+    const rows = fiverrRowsFor(pk);
     const fardin = rows.filter(r => r.fiverrAccount === 'fardin');
     const anf = rows.filter(r => r.fiverrAccount === 'anf');
     const untagged = rows.filter(r => !r.fiverrAccount);
-    const fdDone = fardin.filter(isDone), fdOpen = fardin.filter(r => !isDone(r));
-    const commEarnedTk = sum(fdDone, fardinCommTaka), commOpenTk = sum(fdOpen, fardinCommTaka);
-    const commEarnedUsd = sum(fdDone, fardinCommUSD);
-    const money = v => '$' + fmtMoney(Math.round(v * 100) / 100);
-    const statusPill = r => `<span class="fv-status ${isDone(r) ? 'done' : ''}">${escapeHtml(r.status || '—')}</span>`;
-
     const doneRows = rows.filter(isDone), openRows = rows.filter(r => !isDone(r));
+    const fdDone = fardin.filter(isDone);
+    const commEarnedTk = fvSum(fdDone, fardinCommTaka), commOpenTk = fvSum(fardin.filter(r => !isDone(r)), fardinCommTaka);
     const card = (label, value, sub, cls) => `<div class="fv-card ${cls || ''}"><div class="fv-label">${label}</div><div class="fv-value">${value}</div>${sub ? `<div class="fv-sub">${sub}</div>` : ''}</div>`;
     let html = `<div class="fv-cards">
-      ${card('Fardin earned (2%)', `<span class="fv-gold">৳${commEarnedTk.toLocaleString()}</span>`, `${money(commEarnedUsd)} · ${fdDone.length} done order${fdDone.length === 1 ? '' : 's'}${commOpenTk ? ` · ৳${commOpenTk.toLocaleString()} pending` : ''}`, 'hero')}
-      ${card('Fiverr gross (done)', money(sum(doneRows, gross)), `${doneRows.length} done${openRows.length ? ` · ${openRows.length} in progress (${money(sum(openRows, gross))})` : ''}`)}
-      ${card('Fiverr fee (20%)', '−' + money(sum(doneRows, gross) - sum(doneRows, net)), 'kept by Fiverr')}
-      ${card('Net after fee (done)', money(sum(doneRows, net)), `Fardin ${money(sum(fardin.filter(isDone), net))} · A&amp;F ${money(sum(anf.filter(isDone), net))}`)}
+      ${card('Fardin earned (2%)', `<span class="fv-gold">৳${commEarnedTk.toLocaleString()}</span>`, `${fvMoney(fvSum(fdDone, fardinCommUSD))} · ${fdDone.length} done order${fdDone.length === 1 ? '' : 's'}${commOpenTk ? ` · ৳${commOpenTk.toLocaleString()} pending` : ''}`, 'hero')}
+      ${card('Fiverr gross (done)', fvMoney(fvSum(doneRows, fvGross)), `${doneRows.length} done${openRows.length ? ` · ${openRows.length} in progress (${fvMoney(fvSum(openRows, fvGross))})` : ''}`)}
+      ${card('Fiverr fee (20%)', '−' + fvMoney(fvSum(doneRows, fvGross) - fvSum(doneRows, fvNet)), 'kept by Fiverr')}
+      ${card('Net after fee (done)', fvMoney(fvSum(doneRows, fvNet)), `Fardin ${fvMoney(fvSum(fdDone, fvNet))} · A&amp;F ${fvMoney(fvSum(anf.filter(isDone), fvNet))}`)}
     </div>`;
+    html += fiverrSheet('Fardin’s orders', fardin, { withComm: true, color: '#ffcf4a' });
+    html += fiverrSheet('A&amp;F orders (Abid &amp; Fahim)', anf, { color: '#60a5fa' });
+    if (untagged.length) html += fiverrSheet('Fiverr orders without an account', untagged, { tagButtons: true,
+      hint: 'Tag each one so it’s counted for the right account.' });
 
-    const table = (title, list, withComm, color) => {
-      const head = `<tr><th>#</th><th>Project</th><th>Editor</th><th>Status</th><th class="num">Gross</th><th class="num">Fiverr 20%</th><th class="num">Net</th>${withComm ? '<th class="num">Fardin 2%</th><th class="num">Fardin ৳</th>' : ''}</tr>`;
-      const body = list.length ? list.map((r, i) => `<tr>
-          <td class="muted">${i + 1}</td>
-          <td>${escapeHtml(projectLabel(r))}</td>
-          <td class="muted">${escapeHtml(r.editor || r.freelanceEditor || '—')}</td>
-          <td>${statusPill(r)}</td>
-          <td class="num">${money(gross(r))}</td>
-          <td class="num muted">−${money(gross(r) - net(r))}</td>
-          <td class="num strong">${money(net(r))}</td>
-          ${withComm ? `<td class="num muted">${money(fardinCommUSD(r))}</td><td class="num fv-gold">৳${fardinCommTaka(r).toLocaleString()}</td>` : ''}
-        </tr>`).join('')
-        : `<tr><td colspan="${withComm ? 9 : 7}" class="fv-empty">No orders this period</td></tr>`;
-      const foot = list.length ? `<tr class="fv-total"><td></td><td>Total</td><td></td><td></td>
-          <td class="num">${money(sum(list, gross))}</td><td class="num muted">−${money(sum(list, gross) - sum(list, net))}</td><td class="num strong">${money(sum(list, net))}</td>
-          ${withComm ? `<td class="num">${money(sum(list, fardinCommUSD))}</td><td class="num fv-gold">৳${sum(list, fardinCommTaka).toLocaleString()}</td>` : ''}</tr>` : '';
-      return `<div class="fv-section"><div class="fv-section-head"><span class="fv-dot" style="background:${color}"></span>${title}<span class="fv-count">${list.length}</span></div>
-        <div class="fv-table-wrap"><table class="fv-table"><thead>${head}</thead><tbody>${body}${foot}</tbody></table></div></div>`;
-    };
-    html += table('Fardin’s orders', fardin, true, '#ffcf4a');
-    html += table('A&amp;F orders (Abid &amp; Fahim)', anf, false, '#60a5fa');
-    if (untagged.length) html += table('Untagged Fiverr orders — set the account in the revenue editor', untagged, false, 'var(--text-muted)');
-    html += `<div class="fv-note">Commission = 2% of the net amount after Fiverr’s 20% fee, converted at this month’s selling rate (${rate}৳). Only Done orders count; the earned amount is added to Fardin’s salary Bonus automatically, so it comes out of this month’s profit.</div>`;
+    // Month-by-month history for Fardin
+    const periods = [...new Set(data.rows.filter(r => r.revenueSource === 'fiverr' && r.fiverrAccount === 'fardin').map(r => r.period || currentPeriodKey()))].sort().reverse();
+    const histRows = periods.map(p => {
+      const list = data.rows.filter(r => (r.period || currentPeriodKey()) === p && r.revenueSource === 'fiverr' && r.fiverrAccount === 'fardin');
+      const done = list.filter(isDone);
+      return `<tr class="${p === pk ? 'fv-current' : ''}"><td>${escapeHtml(periodKeyToLabel(p))}</td><td class="num">${list.length}</td><td class="num">${done.length}</td>
+        <td class="num">${fvMoney(fvSum(done, fvNet))}</td><td class="num fv-gold">৳${fvSum(done, fardinCommTaka).toLocaleString()}</td></tr>`;
+    }).join('');
+    html += `<div class="fv-section"><div class="fv-section-head"><span class="fv-dot" style="background:#ffcf4a"></span>Fardin — month by month</div>
+      <div class="fv-table-wrap"><table class="fv-table"><thead><tr><th>Period</th><th class="num">Orders</th><th class="num">Done</th><th class="num">Net (done)</th><th class="num">Fardin 2%</th></tr></thead>
+      <tbody>${histRows || '<tr><td colspan="5" class="fv-empty">No Fardin orders yet</td></tr>'}</tbody></table></div></div>`;
+    html += `<div class="fv-note">Commission = 2% of the net amount after Fiverr’s 20% fee, at each month’s selling rate (this month ${rate}৳). Only Done orders count; the earned amount is added to Fardin’s salary Bonus automatically, so it comes out of that month’s profit.</div>`;
     document.getElementById('financeContent').innerHTML = html;
   }
 
@@ -6885,6 +6941,8 @@
           </div>
         </div>
       </div>`;
+
+    html += fardinOverviewHtml(pk);
 
     // Current money amount
     const takaRevRows = data.rows.filter(r => (r.period||currentPeriodKey()) === pk && isDone(r) && r.revenueSource === 'taka');
