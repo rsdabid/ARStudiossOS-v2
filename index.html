@@ -1422,28 +1422,24 @@
   }
 
 
-  /* === Desktop layout: full width, roomier type === */
+  /* === Desktop layout: full width, calm type scale === */
   #mainApp.container { max-width: none; }
   @media (min-width: 769px) {
-    .app-main { padding: 44px clamp(32px, 4vw, 72px) 72px; }
-    .section-header { margin-bottom: 28px; }
-    .section-title { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
-    .section-sub { font-size: 13px; margin-top: 8px; letter-spacing: 0.06em; text-transform: uppercase; }
-    .toolbar { gap: 12px; margin-bottom: 24px; }
-    .toolbar-group { padding: 2px 6px 2px 14px; }
-    .toolbar-group .toolbar-label { font-size: 11px; letter-spacing: 0.08em; margin-right: 6px; }
-    .tb-select { font-size: 14px; padding: 10px 30px 10px 8px; }
-    table.crm thead th { font-size: 11px; padding: 16px 20px; letter-spacing: 0.08em; }
-    table.crm tbody td { font-size: 14px; }
-    .cell { padding: 18px 20px; min-height: 60px; }
-    .num-cell { padding: 18px 20px; }
-    .row-num { font-size: 12px; }
-    .add-row-bar { padding: 16px 20px; font-size: 14px; }
-    .flat-stats { margin: 0 0 24px; }
-    .flat-stats .fs-item { padding: 20px 24px; }
-    .flat-stats .fs-label { font-size: 11px; letter-spacing: 0.08em; }
-    .flat-stats .fs-value { font-size: 30px; margin-top: 8px; }
-    .flat-stats .fs-sub { font-size: 12px; margin-top: 4px; }
+    .app-main { padding: 36px clamp(28px, 3.2vw, 56px) 64px; }
+    .section-header { margin-bottom: 22px; }
+    .section-title { font-size: 24px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.2; }
+    .section-sub { font-size: 11px; margin-top: 6px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 500; }
+    .toolbar { gap: 8px; margin-bottom: 20px; }
+    .toolbar-group .toolbar-label { font-size: 10px; letter-spacing: 0.08em; margin-right: 4px; }
+    table.crm thead th { font-size: 10px; padding: 12px 16px; letter-spacing: 0.08em; font-weight: 600; }
+    table.crm tbody td { font-size: 13px; }
+    .cell { padding: 13px 16px; min-height: 50px; }
+    .num-cell { padding: 13px 16px; }
+    .flat-stats { margin: 0 0 20px; }
+    .flat-stats .fs-item { padding: 14px 18px; }
+    .flat-stats .fs-label { font-size: 10px; letter-spacing: 0.08em; font-weight: 500; }
+    .flat-stats .fs-value { font-size: 20px; font-weight: 600; margin-top: 6px; }
+    .flat-stats .fs-sub { font-size: 11px; margin-top: 2px; }
   }
 </style>
 </head>
@@ -2077,7 +2073,14 @@
                      priorityClients:'priority_clients', defaultSalaries:'default_salaries' };
       // editorAvatars is stored inside the rates JSONB column (no schema change needed)
       if (!data.rates) data.rates = {};
-      data.rates._avatars = data.editorAvatars || {};
+      // Only write photos when this tab changed them; otherwise keep whatever the server has
+      if (JSON.stringify(data.editorAvatars || {}) !== JSON.stringify(_lastSaved.editorAvatars || {})) {
+        data.rates._avatars = { ...((_lastSaved.rates || {})._avatars || {}), ...(data.editorAvatars || {}) };
+        Object.keys((_lastSaved.editorAvatars || {})).forEach(n => { if (!(n in (data.editorAvatars || {}))) delete data.rates._avatars[n]; });
+        data.editorAvatars = { ...data.rates._avatars };
+      } else {
+        data.rates._avatars = (_lastSaved.rates || {})._avatars || data.editorAvatars || {};
+      }
       const sChanged = {};
       let hasSC = false;
       for (const [jsK, dbK] of Object.entries(sMap)) {
@@ -2403,6 +2406,7 @@
           if (nw[dbK] !== undefined && JSON.stringify(data[jsK]) !== JSON.stringify(nw[dbK])) { data[jsK] = nw[dbK]; changed = true; }
         }
         if (changed && data.rates && data.rates.cardRates) data.monthCardRates = { ...data.rates.cardRates };
+        if (data.rates && data.rates._avatars) data.editorAvatars = { ...data.rates._avatars };
       }
       break;
     }
@@ -4529,10 +4533,9 @@
     }
     if (c.type === 'revenue') {
       const fiAcctLabel = r.fiverrAccount === 'anf' ? 'A&F' : r.fiverrAccount === 'fardin' ? 'Fardin' : '';
-      const fiBadge = r.revenueSource === 'fiverr' ? `<span class="fi-badge" title="Fiverr${fiAcctLabel ? ' · '+fiAcctLabel : ''} · 20% fee already deducted">fi${fiAcctLabel ? `<span style="font-size:9px;opacity:0.7;margin-left:1px">·${fiAcctLabel==='A&F'?'AF':'F'}</span>` : ''}</span>` : '';
+      const fiBadge = r.revenueSource === 'fiverr' ? `<span class="fi-badge" title="Fiverr${fiAcctLabel ? ' · '+fiAcctLabel : ''} · 20% fee already deducted">fi</span>` : '';
       const tkBadge = r.revenueSource === 'taka' ? `<span class="fi-badge" title="Taka revenue · ৳${(r.revenueTakaAmount||0).toLocaleString()} at ${r.revenueTakaRate||0}৳" style="background:rgba(255,183,71,0.15);color:var(--amber)">৳</span>` : '';
-      const fdChip = (r.revenueSource === 'fiverr' && r.fiverrAccount === 'fardin' && val) ? `<span class="fardin-chip" title="Fardin's 2% (after Fiverr 20%)">✦ ৳${fardinCommTaka(r).toLocaleString()}</span>` : '';
-      const disp = val ? `<span class="revenue-val">$${Number(val).toLocaleString()}</span>${fiBadge}${tkBadge}${fdChip}` : `<span class="cell-empty">$0</span>`;
+      const disp = val ? `<span class="revenue-val">$${Number(val).toLocaleString()}</span>${fiBadge}${tkBadge}` : `<span class="cell-empty">$0</span>`;
       const click = editable ? `onclick="editNumCell(event,'${r.id}','revenue')"` : '';
       return `<td><div class="num-cell" ${click}>${disp}</div></td>`;
     }
