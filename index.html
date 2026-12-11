@@ -1832,8 +1832,6 @@
       { name:'Nobin', taka:20000 },
       { name:'Kiron', taka:15000 },
       { name:'Fardin', taka:15000 },
-      { name:'Mehraj', taka:10000 },
-      { name:'Araf', taka:10000 },
       { name:'Khala', taka:8000 }
     ],
     monthRates: {},
@@ -6819,6 +6817,31 @@
     if (tip) { tip.classList.remove('visible'); setTimeout(() => { if (!tip.classList.contains('visible')) tip.style.display = 'none'; }, 200); }
   }
 
+  // Take a removed team member off the salary sheet: the monthly template and this
+  // pay period onward. Past periods' salary rows and all revenue rows are left alone.
+  function dropFromSalaries(name) {
+    const key = (name || '').trim().toLowerCase();
+    if (!key) return false;
+    let changed = false;
+    const defs = data.defaultSalaries || [];
+    const kept = defs.filter(d => (d.name || '').trim().toLowerCase() !== key);
+    if (kept.length !== defs.length) { data.defaultSalaries = kept; changed = true; }
+    const cur = currentPeriodKey();
+    Object.keys(data.expenses || {}).forEach(pk => {
+      if (pk < cur) return;
+      const list = data.expenses[pk] || [];
+      const left = list.filter(e => !(e.type === 'salary' && (e.salaryKind || 'salary') === 'salary' && (e.name || '').trim().toLowerCase() === key));
+      if (left.length !== list.length) { data.expenses[pk] = left; changed = true; }
+    });
+    return changed;
+  }
+  // Is this person still anywhere on the team (a team, individuals, or a login)?
+  function stillOnTeam(name) {
+    const key = (name || '').trim().toLowerCase();
+    return allEditors().some(n => n.trim().toLowerCase() === key) ||
+      (data.editorAccounts || []).some(a => (a.name || '').trim().toLowerCase() === key);
+  }
+
   let _salarySeeding = false;
   async function ensureSalaries(pk) {
     if (_salarySeeding) return;
@@ -8124,6 +8147,7 @@
       if (data.individuals) data.individuals = data.individuals.filter(m => m !== name);
       // Remove the account
       data.editorAccounts.splice(idx, 1);
+      if (!stillOnTeam(name)) dropFromSalaries(name);
       renderAdminSettings(); renderAll(); await saveData();
       showToast(`${name} deleted — past history preserved`);
     }, true);
@@ -8197,6 +8221,7 @@
       pushUndo();
       await snapshotRosterFor(currentPeriodKey());
       t.members = t.members.filter(m => m !== name);
+      if (!stillOnTeam(name)) dropFromSalaries(name);
       renderAdminSettings(); renderAll(); await saveData(); showToast(`${name} removed`);
     }, true);
   }
@@ -8205,6 +8230,7 @@
       pushUndo();
       await snapshotRosterFor(currentPeriodKey());
       data.individuals = (data.individuals||[]).filter(m => m !== name);
+      if (!stillOnTeam(name)) dropFromSalaries(name);
       renderAdminSettings(); renderAll(); await saveData(); showToast(`${name} removed`);
     }, true);
   }
@@ -8555,6 +8581,12 @@
         if (!data.monthCardRates) data.monthCardRates = {};
         if (!data.monthRates['2026-08']) { data.monthRates['2026-08'] = 125; data.monthRates['2026-09'] = 125; }
         if (!data.monthCardRates['2026-08']) { data.monthCardRates['2026-08'] = 123; data.monthCardRates['2026-09'] = 123; await saveData(); }
+      }
+      // Cleanup: Mehraj and Araf were removed from the team before salaries followed deletions
+      {
+        let _salFix = false;
+        ['Mehraj', 'Araf'].forEach(n => { if (!stillOnTeam(n) && dropFromSalaries(n)) _salFix = true; });
+        if (_salFix) await saveData();
       }
       const purged = purgeOldRecycleBin();
       const purgedExp = purgeOldExpenseBin();
