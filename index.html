@@ -777,42 +777,6 @@
   /* FINANCE */
   .fin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
   @media (max-width: 900px) { .fin-grid { grid-template-columns: 1fr; } }
-  /* Claude usage card — laid out like Claude's "Plan usage limits" page */
-  .cu-card { --cu-blue:#3b82f6; --cu-red:#ef4444; margin-top:16px; background:#1f1f1e; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:24px 28px; color:#f5f4ef; font-size:14px; }
-  .cu-top { display:flex; align-items:center; gap:14px; cursor:pointer; user-select:none; flex-wrap:wrap; }
-  .cu-top .cu-title { margin:0; }
-  .cu-sum { display:flex; gap:8px; flex-wrap:wrap; margin-left:auto; }
-  .cu-chip { display:inline-flex; gap:6px; align-items:center; background:rgba(255,255,255,0.06); border-radius:999px; padding:4px 10px; font-size:12px; color:#a3a29b; }
-  .cu-chip b { color:#f5f4ef; font-weight:600; }
-  .cu-chev { color:#a3a29b; font-size:13px; width:18px; text-align:center; }
-  .cu-card .cu-body { display:none; margin-top:10px; }
-  .cu-card.cu-open .cu-body { display:block; }
-  .cu-card:not(.cu-open) { padding:14px 22px; }
-  .cu-title { font-size:17px; font-weight:600; letter-spacing:-0.1px; margin-bottom:2px; }
-  .cu-sec { padding:14px 0 6px; border-top:1px solid rgba(255,255,255,0.08); margin-top:14px; }
-  .cu-sec:first-of-type { border-top:none; }
-  .cu-h { font-size:15px; font-weight:600; margin-bottom:6px; }
-  .cu-h:empty { display:none; }
-  .cu-row { display:grid; grid-template-columns: minmax(150px,230px) 1fr 130px; align-items:center; gap:20px; padding:10px 0; }
-  .cu-person { padding:7px 0 7px 16px; }
-  .cu-person.cu-me { background:rgba(59,130,246,0.08); border-radius:8px; }
-  .cu-t { font-weight:500; display:flex; align-items:center; gap:7px; }
-  .cu-main .cu-t { font-weight:600; }
-  .cu-s { color:#a3a29b; font-size:12.5px; margin-top:2px; }
-  .cu-r { text-align:right; color:#c9c8c1; white-space:nowrap; }
-  .cu-r .cu-s { font-size:11.5px; }
-  .cu-main .cu-r { color:#f5f4ef; }
-  .cu-track { height:8px; background:rgba(255,255,255,0.1); border-radius:999px; overflow:hidden; }
-  .cu-track.cu-thin { height:6px; }
-  .cu-track > div { height:100%; border-radius:999px; transition: width .6s ease; }
-  .cu-dot { width:7px; height:7px; border-radius:50%; background:#5c5b56; display:inline-block; flex:none; }
-  .cu-dot.on { background:#22c55e; }
-  .cu-you { font-size:11px; font-weight:500; color:#93c5fd; background:rgba(59,130,246,0.15); border-radius:6px; padding:1px 6px; }
-  .cu-foot { display:flex; align-items:center; gap:10px; color:#a3a29b; font-size:12.5px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.08); margin-top:8px; flex-wrap:wrap; }
-  .cu-foot a { color:#93c5fd; margin-left:auto; text-decoration:none; }
-  .cu-refresh { background:none; border:none; color:#a3a29b; cursor:pointer; font-size:14px; padding:2px 4px; border-radius:6px; }
-  .cu-refresh:hover { background:rgba(255,255,255,0.08); color:#f5f4ef; }
-  @media (max-width: 640px) { .cu-row { grid-template-columns: 1fr 90px; } .cu-row .cu-m { grid-column: 1 / -1; grid-row: 2; } .cu-card { padding:18px; } }
   .fin-card { background: rgba(13,31,24,0.5); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
   .fin-card h3 { font-size: 13px; color: var(--green); text-transform: uppercase; letter-spacing: 0.8px; font-weight: 700; margin-bottom: 16px; }
   .fin-stat { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(28,56,43,0.4); }
@@ -1634,7 +1598,6 @@
     </div>
     <div id="crmGroupedWrap" style="display:none"></div>
     <div id="teamPulseWrap" style="display:none;margin-top:24px"></div>
-    <div id="cuEditor" style="margin-top:24px"></div>
   </div>
 
   <div class="page" id="page-clients">
@@ -3317,8 +3280,6 @@
       renderCRMFlat();
     }
     renderTeamPulse();
-    const cuEd = document.getElementById('cuEditor');
-    if (cuEd) { if (isEditor()) renderClaudeUsage('cuEditor'); else cuEd.innerHTML = ''; }
   }
   // Re-render whichever CRM-type view is currently active (used after cell edits so updates show live)
   function renderActiveCRM() {
@@ -7191,7 +7152,6 @@
       </div>`;
     };
 
-    html += `<div id="cuFinance"></div>`;
     // Two-column expense grid: LEFT = Regular + Food, RIGHT = Salary/Bonus + Assets
     html += `<div class="fin-card" style="margin-top:16px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
@@ -7282,7 +7242,6 @@
       </div>`;
 
     document.getElementById('financeContent').innerHTML = html;
-    renderClaudeUsage('cuFinance');
   }
 
   async function updateMonthRate(val) {
@@ -8279,174 +8238,6 @@
   let toastT = null;
   function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); if (toastT) clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
   function escapeHtml(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
-  // ===== Claude usage (who uses how much of the shared Claude limit) =====
-  // Laid out like Claude's own "Plan usage limits" page, with one bar per person under each limit.
-  // Data: cu_devices / cu_usage / cu_account, filled by tracker.py on each computer.
-  let cuData = null, cuLoadedAt = 0, cuLoading = null;
-  async function cuLoad(force) {
-    if (!force && cuData && Date.now() - cuLoadedAt < 60000) return cuData;
-    if (cuLoading) return cuLoading;
-    cuLoading = (async () => {
-      const since = new Date(Date.now() - 8 * 86400000).toISOString();
-      const [dv, us, ac] = await Promise.all([
-        db.from('cu_devices').select('*'),
-        db.from('cu_usage').select('device_id,hour,model,msgs,cost').gte('hour', since).limit(50000),
-        db.from('cu_account').select('*').eq('id', 1).maybeSingle()
-      ]);
-      if (dv.error || us.error) throw new Error((dv.error || us.error).message);
-      cuData = { devices: dv.data || [], usage: us.data || [], account: ac.data || null };
-      cuLoadedAt = Date.now();
-      return cuData;
-    })();
-    try { return await cuLoading; } finally { cuLoading = null; }
-  }
-  function cuAgo(t) {
-    if (!t) return 'never';
-    const m = Math.round((Date.now() - new Date(t).getTime()) / 60000);
-    if (m < 1) return 'less than a minute ago';
-    if (m < 60) return m + (m === 1 ? ' minute ago' : ' minutes ago');
-    if (m < 1440) { const h = Math.round(m / 60); return h + (h === 1 ? ' hour ago' : ' hours ago'); }
-    const d = Math.round(m / 1440); return d + (d === 1 ? ' day ago' : ' days ago');
-  }
-  function cuResetText(t, weekly) {
-    if (!t) return '';
-    const ms = new Date(t).getTime() - Date.now();
-    if (ms <= 0) return '';
-    if (!weekly) {
-      const h = Math.floor(ms / 3600000), m = Math.max(1, Math.round((ms % 3600000) / 60000));
-      return 'Resets in ' + (h ? h + ' hr ' : '') + m + ' min';
-    }
-    return 'Resets ' + new Date(t).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
-  }
-  function cuRenderAll() {
-    if (document.getElementById('cuFinance')) renderClaudeUsage('cuFinance');
-    if (isEditor() && document.getElementById('cuEditor')) renderClaudeUsage('cuEditor');
-  }
-  async function cuEditAccount() {
-    const acc = (cuData && cuData.account) || {};
-    const a = prompt('Current session — % used (claude.ai → Settings → Usage):', acc.five_hour_pct != null ? Math.round(acc.five_hour_pct) : '');
-    if (a === null) return;
-    const b = prompt('Weekly limits · All models — % used:', acc.week_pct != null ? Math.round(acc.week_pct) : '');
-    if (b === null) return;
-    const row = { id: 1, five_hour_pct: a === '' ? null : Number(a), week_pct: b === '' ? null : Number(b),
-                  source: 'typed in by admin', updated_at: new Date().toISOString() };
-    const { error } = await db.from('cu_account').upsert(row);
-    if (error) { showToast('Could not save: ' + error.message); return; }
-    await cuLoad(true); cuRenderAll(); showToast('Usage limits saved');
-  }
-  // Per person: weighted usage since `start`
-  function cuPeople(d, start) {
-    const perDev = {}; let total = 0;
-    d.usage.forEach(u => {
-      if (new Date(u.hour).getTime() + 3600000 <= start) return;
-      const c = Number(u.cost) || 0;
-      (perDev[u.device_id] = perDev[u.device_id] || { cost: 0 }).cost += c; total += c;
-    });
-    const people = {};
-    d.devices.forEach(x => {
-      const p = people[x.owner_name] || (people[x.owner_name] = { name: x.owner_name, cost: 0, devices: [] });
-      const c = (perDev[x.device_id] || { cost: 0 }).cost;
-      p.cost += c; p.devices.push({ host: x.hostname || 'computer', cost: c, last_seen: x.last_seen });
-    });
-    return { total, list: Object.values(people).sort((a, b) => b.cost - a.cost || a.name.localeCompare(b.name)) };
-  }
-  function cuBar(pct, strong) {
-    const v = Math.max(0, Math.min(100, pct || 0));
-    const fill = v >= 90 ? 'var(--cu-red)' : 'var(--cu-blue)';
-    return `<div class="cu-track${strong ? '' : ' cu-thin'}"><div style="width:${v}%;background:${fill}"></div></div>`;
-  }
-  function cuSection(title, label, acc, pct, resets, weekly, d, start, me, short) {
-    const { total, list } = cuPeople(d, start);
-    const known = pct != null;
-    const head = `<div class="cu-row cu-main">
-        <div class="cu-l"><div class="cu-t">${label}</div><div class="cu-s">${cuResetText(resets, weekly) || (known ? '' : 'Limit % not reported yet')}</div></div>
-        <div class="cu-m">${cuBar(known ? pct : 0, true)}</div>
-        <div class="cu-r">${known ? Math.round(pct) + '% used' : '—'}</div>
-      </div>`;
-    const rows = list.map(p => {
-      const share = total > 0 ? p.cost / total * 100 : 0;
-      const ofLimit = known ? share * pct / 100 : null;
-      const live = p.devices.some(x => x.last_seen && Date.now() - new Date(x.last_seen) < 15 * 60000);
-      const mine = me && p.name.toLowerCase() === me;
-      const hosts = p.devices.map(x => escapeHtml(x.host)).join(', ');
-      return `<div class="cu-row cu-person${mine ? ' cu-me' : ''}">
-        <div class="cu-l"><div class="cu-t"><span class="cu-dot ${live ? 'on' : ''}" title="${live ? 'Reporting now' : 'Offline'}"></span>${escapeHtml(p.name)}${mine ? ' <span class="cu-you">You</span>' : ''}</div>
-          <div class="cu-s">${hosts}</div></div>
-        <div class="cu-m">${cuBar(known ? ofLimit : share, false)}</div>
-        <div class="cu-r">${known ? ofLimit.toFixed(1) + '% of ' + short : share.toFixed(0) + '% of use'}<div class="cu-s">${share.toFixed(0)}% of the team's use</div></div>
-      </div>`;
-    }).join('');
-    cuSection.last = { list, total, known, pct };
-    return `<div class="cu-sec"><div class="cu-h">${title}</div>${head}${rows || `<div class="cu-s" style="padding:8px 0">No computers registered yet.</div>`}</div>`;
-  }
-  // Data is downloaded only when someone expands the card; it closes itself after 1 minute.
-  const cuOpen = {}, cuTimers = {};
-  async function renderClaudeUsage(targetId) {
-    const el = document.getElementById(targetId);
-    if (!el) return;
-    if (!cuOpen[targetId]) {
-      el.innerHTML = `<div class="cu-card">
-        <div class="cu-top" onclick="cuToggle('${targetId}')" title="Expand">
-          <div class="cu-title">Claude usage limits</div>
-          <div class="cu-sum"><span class="cu-s">5-hour limit · Weekly · all models — click to view</span></div>
-          <span class="cu-chev">▾</span>
-        </div></div>`;
-      return;
-    }
-    if (!cuData) el.innerHTML = `<div class="cu-card"><div class="cu-title">Claude usage limits</div><div class="cu-s">Loading…</div></div>`;
-    let d;
-    try { d = await cuLoad(); } catch (e) {
-      el.innerHTML = `<div class="cu-card"><div class="cu-title">Claude usage limits</div><div class="cu-s">Could not load usage (${escapeHtml(e.message)}).</div></div>`;
-      return;
-    }
-    if (!document.getElementById(targetId)) return;
-    const acc = d.account || {}, now = Date.now();
-    const fiveStart = acc.five_hour_resets && new Date(acc.five_hour_resets).getTime() > now
-      ? new Date(acc.five_hour_resets).getTime() - 5 * 3600000 : now - 5 * 3600000;
-    const weekStart = acc.week_resets && new Date(acc.week_resets).getTime() > now
-      ? new Date(acc.week_resets).getTime() - 7 * 86400000 : now - 7 * 86400000;
-    const me = isEditor() ? editorName().toLowerCase() : (isAdmin() ? 'rashid' : '');
-    // A reset time in the past means that window has rolled over since the last report
-    const fivePct = acc.five_hour_resets && new Date(acc.five_hour_resets).getTime() <= now ? null : acc.five_hour_pct;
-    const weekPct = acc.week_resets && new Date(acc.week_resets).getTime() <= now ? null : acc.week_pct;
-    const sec5 = cuSection('', '5-hour limit', acc, fivePct, acc.five_hour_resets, false, d, fiveStart, me, '5-hour limit');
-    const s5 = cuSection.last;
-    const secW = cuSection('', 'Weekly limit · all models', acc, weekPct, acc.week_resets, true, d, weekStart, me, 'weekly limit');
-    const sW = cuSection.last;
-    const mine = (sx) => { const p = me && sx.list.find(x => x.name.toLowerCase() === me); if (!p || !sx.total) return null;
-      return sx.known ? (p.cost / sx.total * sx.pct).toFixed(1) + '%' : Math.round(p.cost / sx.total * 100) + '% of use'; };
-    const m5 = mine(s5), mW = mine(sW);
-    if (!cuOpen[targetId]) return;
-    const open = true;
-    const chip = (l, v) => `<span class="cu-chip"><span>${l}</span><b>${v}</b></span>`;
-    el.innerHTML = `<div class="cu-card ${open ? 'cu-open' : ''}">
-      <div class="cu-top" onclick="cuToggle('${targetId}')" title="${open ? 'Collapse' : 'Expand'}">
-        <div class="cu-title">Claude usage limits</div>
-        <div class="cu-sum">
-          ${chip('5-hour limit', fivePct != null ? Math.round(fivePct) + '%' : '—')}
-          ${chip('Weekly · all models', weekPct != null ? Math.round(weekPct) + '%' : '—')}
-          ${m5 ? chip('You · 5-hour', m5) : ''}${mW ? chip('You · weekly', mW) : ''}
-        </div>
-        <span class="cu-chev">${open ? '▴' : '▾'}</span>
-      </div>
-      <div class="cu-body">
-        <div class="cu-s" style="margin:2px 0 6px">One shared Claude account — how much of each limit every person has used.</div>
-        ${sec5}
-        ${secW}
-        <div class="cu-foot">
-          <span>Last updated: ${cuAgo(acc.updated_at || cuLoadedAt)}</span>
-          <button class="cu-refresh" title="Refresh" onclick="cuLoad(true).then(cuRenderAll)">↻</button>
-          ${isAdmin() ? `<a href="#" onclick="cuEditAccount();return false">Enter limits from claude.ai</a>` : ''}
-        </div>
-      </div>
-    </div>`;
-  }
-  function cuToggle(targetId) {
-    clearTimeout(cuTimers[targetId]);
-    cuOpen[targetId] = !cuOpen[targetId];
-    if (cuOpen[targetId]) cuTimers[targetId] = setTimeout(() => { cuOpen[targetId] = false; renderClaudeUsage(targetId); }, 60000);
-    renderClaudeUsage(targetId);
-  }
   function escapeAttr(s) { return (s == null ? '' : String(s)).replace(/"/g, '&quot;'); }
   document.addEventListener('keydown', e => {
     const tgt = e.target;
