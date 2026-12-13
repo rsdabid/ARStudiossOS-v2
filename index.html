@@ -1462,6 +1462,22 @@
     .flat-stats .fs-value { font-size: 20px; font-weight: 600; margin-top: 6px; }
     .flat-stats .fs-sub { font-size: 11px; margin-top: 2px; }
   }
+
+  /* === Phone: sheets scroll sideways, nothing gets cut off === */
+  @media (max-width: 768px) {
+    /* Grids and cards shrink to the screen instead of spilling past the right edge */
+    .fin-grid, .grid-2col, .pc-grid, .rankings-grid { grid-template-columns: minmax(0, 1fr) !important; }
+    .app-main .page, .app-main .page > *, .fin-grid > *, .grid-2col > *, .pc-grid > *,
+    .fin-card, .exp-section, .client-section { min-width: 0; max-width: 100%; }
+    /* One scroll box per sheet: the wrapper scrolls, the table inside stays a normal table */
+    .app-main .table-wrap > table, .app-main .fv-table-wrap > table { display: table; overflow: visible; }
+    /* iPhone Safari won't swipe-scroll a box that has a blur effect, so drop the blur on phones */
+    .table-wrap, .fv-table-wrap { backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .table-wrap, .fv-table-wrap, .app-main table {
+      max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y; overscroll-behavior-x: contain;
+    }
+  }
 </style>
 </head>
 <body>
