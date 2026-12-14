@@ -4333,7 +4333,8 @@
 
     let html = '';
     const flGroup = editorOrder.find(isFreelanceName) || null;
-    editorOrder.filter(n => !isFreelanceName(n)).forEach(name => {
+    // When one editor is picked in the Editor filter, show only that editor's section
+    editorOrder.filter(n => !isFreelanceName(n) && (!fEditor || n === fEditor)).forEach(name => {
       const myRows = allRows.filter(r => r.editor === name && !r.freelanceEditor && filterRow(r));
       const doneRows = myRows.filter(r => r.status === 'Done');
       const inProgressRows = myRows.filter(r => r.status !== 'Done');
@@ -4423,7 +4424,7 @@
     // Freelance section — very bottom of the Editors page
     const flFilter = r => (!fStatus || r.status === fStatus) && (!fEditor || isFreelanceName(fEditor) || r.editor === fEditor);
     const freelanceRows = allRows.filter(r => isFreelanceRow(r) && flFilter(r));
-    if (freelanceRows.length > 0 || isAdmin()) {
+    if ((!fEditor || isFreelanceName(fEditor)) && (freelanceRows.length > 0 || isAdmin())) {
       const flDoneRev = freelanceRows.filter(r => r.status === 'Done').reduce((s,r) => s + (Number(r.revenue)||0), 0);
       const flTaka = freelanceRows.filter(r => r.freelanceCurrency !== 'usd').reduce((s,r) => s + (Number(r.freelanceCost)||0), 0);
       const flUsd = freelanceRows.filter(r => r.freelanceCurrency === 'usd').reduce((s,r) => s + (Number(r.freelanceCost)||0), 0);
