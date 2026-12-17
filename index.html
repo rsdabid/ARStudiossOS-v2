@@ -1932,6 +1932,13 @@
     return dbRow;
   }
 
+  // Sheets always list projects in the order they were added: oldest on top, newest at the bottom.
+  // The database returns rows in no fixed order, so sort after every load and live update.
+  function sortRowsByAdded() {
+    const t = r => Date.parse(r.createdAt) || 0;
+    data.rows.sort((a, b) => (t(a) - t(b)) || String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
+  }
+
   let _lastSaved = null;
   function _snap() { return JSON.parse(JSON.stringify(data)); }
 
@@ -2023,6 +2030,7 @@
         if (r.custom_fields && typeof r.custom_fields === 'object') Object.assign(row, r.custom_fields);
         return row;
       });
+      sortRowsByAdded();
 
       // Teams
       data.teams = (rTeams.data || []).map(r => ({
@@ -2369,6 +2377,7 @@
         const idx = data.rows.findIndex(r => r.id === row.id);
         if (idx >= 0) { if (JSON.stringify(data.rows[idx]) !== JSON.stringify(row)) { data.rows[idx] = row; changed = true; } }
         else { data.rows.push(row); changed = true; }
+        if (changed) sortRowsByAdded();
       } else if (eventType === 'DELETE' && ol) {
         const b = data.rows.length; data.rows = data.rows.filter(r => r.id !== ol.id); changed = data.rows.length !== b;
       }
@@ -5482,6 +5491,7 @@
     delete restored.deletedAt;
     delete restored.deletedBy;
     data.rows.push(restored);
+    sortRowsByAdded();
     if (restored.freelanceEditor) syncFreelanceExpense(restored);
     data.recycleBin.splice(idx, 1);
     renderRecycleBin();
