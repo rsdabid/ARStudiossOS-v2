@@ -1168,17 +1168,6 @@
   .fv-tag button:hover { color: var(--text); border-color: var(--border-bright); }
   .fv-table tr.fv-current td { background: rgba(255,207,74,0.04); }
   @media (max-width: 900px) { .fv-cards { grid-template-columns: repeat(2, minmax(0,1fr)); } }
-  .flat-stats {
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1px; margin: 4px 0 16px;
-    background: var(--border); border: 1px solid var(--border);
-    border-radius: var(--radius-md); overflow: hidden;
-  }
-  .flat-stats .fs-item { background: var(--surface); padding: 14px 18px; }
-  .flat-stats .fs-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
-  .flat-stats .fs-value { font-size: 22px; font-weight: 700; color: var(--text-dim); margin-top: 4px; font-family: var(--font-display); line-height: 1.1; }
-  .flat-stats .fs-sub { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
-  @media (max-width: 768px) { .flat-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .sidebar-logo {
     display: flex;
     align-items: center;
@@ -1456,12 +1445,365 @@
     table.crm tbody td { font-size: 13px; }
     .cell { padding: 13px 16px; min-height: 50px; }
     .num-cell { padding: 13px 16px; }
-    .flat-stats { margin: 0 0 20px; }
-    .flat-stats .fs-item { padding: 14px 18px; }
-    .flat-stats .fs-label { font-size: 10px; letter-spacing: 0.08em; font-weight: 500; }
-    .flat-stats .fs-value { font-size: 20px; font-weight: 600; margin-top: 6px; }
-    .flat-stats .fs-sub { font-size: 11px; margin-top: 2px; }
   }
+
+  /* ============================================================
+     BONUS RACE — milestone box on the editor's page
+     ============================================================ */
+  #bonusBox {
+    --bb-a: #34d399; --bb-a2: #fbbf24; --bb-soft: rgba(52,211,153,0.11); --bb-line: rgba(52,211,153,0.30);
+    position: relative; isolation: isolate; overflow: hidden; min-width: 0; max-width: 100%;
+    margin: 4px 0 16px; padding: 16px 18px 14px;
+    background: linear-gradient(180deg, #141417 0%, #0d0d10 100%);
+    border: 1px solid var(--bb-line); border-radius: var(--radius-xl);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    transition: border-color .6s;
+  }
+  #bonusBox[data-state="losing"] { --bb-a: #fb923c; --bb-a2: #fbbf24; --bb-soft: rgba(251,146,60,0.10); --bb-line: rgba(251,146,60,0.30); }
+  #bonusBox[data-state="tie"]    { --bb-a: #fbbf24; --bb-a2: #fde68a; --bb-soft: rgba(251,191,36,0.09); --bb-line: rgba(251,191,36,0.28); }
+  #bonusBox[data-state="sealed"] { --bb-a: #a78bfa; --bb-a2: #f0abfc; --bb-soft: rgba(167,139,250,0.12); --bb-line: rgba(167,139,250,0.34); }
+  #bonusBox::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(620px 200px at 10% -30%, var(--bb-soft), transparent 70%),
+                radial-gradient(520px 180px at 100% 130%, rgba(251,191,36,0.06), transparent 70%);
+  }
+  #bonusBox.bb-enter { animation: bbEnter .5s var(--ease-out) both; }
+  @keyframes bbEnter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  /* light sweep when the lead flips */
+  #bonusBox .bb-sweep { position: absolute; top: 0; bottom: 0; left: 0; width: 45%; z-index: 3; pointer-events: none; opacity: 0;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,0.13), transparent); transform: translateX(-120%); }
+  #bonusBox.bb-flip .bb-sweep { animation: bbSweep .9s var(--ease-out); }
+  @keyframes bbSweep { 0% { opacity: 1; transform: translateX(-120%); } 100% { opacity: 1; transform: translateX(340%); } }
+
+  .bb-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .bb-title { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 800; font-size: 15px; letter-spacing: -0.01em; color: var(--text); }
+  .bb-title svg { width: 18px; height: 18px; color: var(--bb-a2); flex: none; }
+  .bb-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+    color: var(--bb-a); background: var(--bb-soft); border: 1px solid var(--bb-line); transition: color .5s, background-color .5s, border-color .5s; }
+  .bb-pill::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+  #bonusBox[data-live="1"] .bb-pill::before { animation: bbBlink 1.6s ease-in-out infinite; }
+  @keyframes bbBlink { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+
+  /* three hero numbers */
+  .bb-hero { display: grid; grid-template-columns: minmax(0,0.8fr) minmax(0,1.25fr) minmax(0,1.15fr); gap: 10px; margin-top: 12px; }
+  .bb-stat { min-width: 0; padding: 11px 13px; border-radius: var(--radius-lg); background: rgba(255,255,255,0.028); border: 1px solid var(--border-bright); }
+  .bb-stat.bb-s-next { border-color: var(--bb-line); background: var(--bb-soft); transition: border-color .5s, background-color .5s; }
+  .bb-lab { font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--text-muted); }
+  .bb-big { margin-top: 3px; font-family: var(--font-display); font-weight: 800; font-size: 26px; line-height: 1.15; letter-spacing: -0.02em; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .bb-big small { font-size: 12px; font-weight: 700; color: var(--text-dim); letter-spacing: 0; margin-left: 4px; }
+  .bb-s-lock .bb-big { color: var(--bb-a2); }
+  .bb-big.bb-two { font-size: 19px; }
+  .bb-nextrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 3px; }
+  .bb-nextrow .bb-big { margin-top: 0; }
+  .bb-chip { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 13px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums;
+    color: #1a1204; background: linear-gradient(180deg, #fde68a, #f59e0b); box-shadow: 0 2px 10px rgba(245,158,11,0.28); }
+  .bb-chip.bb-chip2 { color: var(--text-dim); background: #26262b; box-shadow: none; font-weight: 700; font-size: 12px; }
+  .bb-chip:empty { display: none; }
+
+  /* living progress bars: the solid fill is the true value, the glow past the edge is only an effect */
+  .bb-bar { --bb-t: 2.6s; position: relative; height: 10px; margin-top: 9px; }
+  .bb-bar[data-int="2"] { --bb-t: 1.7s; } .bb-bar[data-int="3"] { --bb-t: 1.05s; }
+  .bb-bar-bg { position: absolute; inset: 0; border-radius: 999px; background: rgba(0,0,0,0.5); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); }
+  .bb-fill { position: absolute; inset: 0; display: block; overflow: hidden; transform-origin: left center; transform: scaleX(0);
+    background: linear-gradient(90deg, var(--bb-a), var(--bb-a2)); transition: transform .9s var(--ease-out); }
+  .bb-flow { position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.6), transparent); transform: translateX(-100%); animation: bbFlow var(--bb-t) linear infinite; }
+  @keyframes bbFlow { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+  .bb-goal { position: absolute; right: 0; top: -4px; bottom: -4px; width: 3px; border-radius: 2px; background: #fff; opacity: .9; z-index: 2; }
+  .bb-tipclip { position: absolute; left: 0; right: 0; top: -12px; bottom: -12px; clip-path: inset(0 var(--bb-clip, 6px) 0 0); pointer-events: none; }
+  .bb-tip { position: absolute; top: 12px; bottom: 12px; left: 0; width: 3%; transition: left .9s var(--ease-out), width .9s var(--ease-out); }
+  .bb-surge { position: absolute; inset: 0; border-radius: 0 999px 999px 0; background: linear-gradient(90deg, var(--bb-a2), transparent); transform-origin: left center; transform: scaleX(.6); opacity: .55;
+    animation: bbSurge var(--bb-t) cubic-bezier(.3,0,.2,1) infinite; }
+  @keyframes bbSurge { 0%,100% { transform: scaleX(.2); opacity: .3; } 38% { transform: scaleX(1); opacity: .95; } 55% { transform: scaleX(.82); opacity: .7; } }
+  .bb-glow { position: absolute; left: -9px; top: 50%; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; opacity: .85;
+    background: radial-gradient(circle, #fff 0 14%, var(--bb-a2) 32%, transparent 68%); animation: bbGlow var(--bb-t) ease-in-out infinite; }
+  @keyframes bbGlow { 0%,100% { transform: scale(.7); opacity: .55; } 38% { transform: scale(1.25); opacity: 1; } }
+  .bb-sp { position: absolute; left: 0; top: 50%; width: 100%; min-width: 10px; height: 0; opacity: 0; --sy: -9px; animation: bbSpark var(--bb-t) ease-out infinite; }
+  .bb-sp::before { content: ''; position: absolute; left: -1px; top: -1.5px; width: 3px; height: 3px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 1px var(--bb-a2); }
+  .bb-sp:nth-of-type(3) { animation-delay: calc(var(--bb-t) * -.12); }
+  .bb-sp:nth-of-type(4) { --sy: 8px; animation-delay: calc(var(--bb-t) * -.47); }
+  .bb-sp:nth-of-type(5) { --sy: -3px; animation-delay: calc(var(--bb-t) * -.78); }
+  .bb-bar[data-int="1"] .bb-sp:nth-of-type(5) { display: none; }
+  @keyframes bbSpark { 0% { opacity: 0; transform: translate(0, 0); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(100%, var(--sy)); } }
+  .bb-bar[data-mode="spark"] .bb-surge, .bb-bar[data-mode="tie"] .bb-surge, .bb-bar[data-mode="tie"] .bb-sp { display: none; }
+  .bb-bar[data-mode="max"] .bb-tipclip, .bb-bar[data-mode="still"] .bb-tipclip, .bb-bar[data-mode="still"] .bb-flow { display: none; }
+  .bb-bar[data-mode="max"]::after { content: ''; position: absolute; inset: -2px; border-radius: 999px; box-shadow: 0 0 16px 2px var(--bb-a2); opacity: .45; pointer-events: none; animation: bbMax 3.4s ease-in-out infinite; }
+  .bb-bar[data-mode="max"] .bb-flow { animation-duration: 4.5s; }
+  @keyframes bbMax { 0%,100% { opacity: .25; } 50% { opacity: .7; } }
+  /* only the endless loops are paused (never the one-shot text/entrance animations) */
+  #bonusBox.bb-paused .bb-bar *, #bonusBox.bb-paused .bb-bar::after, #bonusBox.bb-paused .bb-dot::after, #bonusBox.bb-paused .bb-pill::before { animation-play-state: paused !important; }
+
+  /* quiet team comparison */
+  .bb-vs { margin-top: 14px; padding-top: 11px; border-top: 1px solid var(--border-bright); }
+  .bb-vs:empty { display: none; }
+  .bb-race { display: grid; grid-template-columns: max-content minmax(0,1fr) max-content; align-items: center; gap: 9px 12px; margin-top: 9px; }
+  .bb-vs-t { white-space: nowrap; font-size: 12px; font-weight: 600; color: #f87171; }
+  .bb-vs-p { min-width: 30px; text-align: right; font-size: 13px; font-weight: 700; color: #f87171; font-variant-numeric: tabular-nums; }
+  .bb-vs-t.bb-me, .bb-vs-p.bb-me { color: var(--text); }
+  .bb-vsnote { font-size: 12px; font-weight: 700; color: var(--bb-a); transition: color .5s; }
+  .bb-bar.bb-team { --bb-a: #10b981; --bb-a2: #6ee7b7; height: 8px; margin-top: 0; }
+  .bb-bar.bb-rival { --bb-a: #b91c1c; --bb-a2: #ef4444; }
+  .bb-bar.bb-team .bb-tipclip { top: -10px; bottom: -10px; }
+  .bb-bar.bb-team .bb-tip { top: 10px; bottom: 10px; }
+  .bb-bar.bb-team .bb-glow { width: 14px; height: 14px; left: -7px; margin-top: -7px; }
+  .bb-bar.bb-team .bb-fill { opacity: .8; }
+  .bb-mark { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: #ef4444; z-index: 2; }
+  .bb-mark[hidden] { display: none; }
+  .bb-sealnote { margin-top: 12px; font-size: 11.5px; color: var(--text-muted); text-align: center; }
+
+  /* reward path */
+  .bb-path { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); margin-top: 16px; }
+  .bb-track { position: absolute; left: 8.3333%; right: 8.3333%; top: 13px; height: 6px; border-radius: 999px; background: #26262b; overflow: hidden; }
+  .bb-track i { display: block; height: 100%; transform-origin: left center; transform: scaleX(0);
+    background: linear-gradient(90deg, var(--bb-a), var(--bb-a2)); transition: transform 1s var(--ease-out); }
+  .bb-node { position: relative; z-index: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .bb-dot { position: relative; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background: #1b1b1f; border: 2px solid #34343a; color: var(--text-muted); transition: background-color .5s, border-color .5s, color .5s, transform .3s var(--ease-spring); }
+  .bb-dot svg { width: 15px; height: 15px; display: none; }
+  .bb-dot .bb-q { display: none; font-weight: 800; font-size: 15px; }
+  .bb-node[data-st="locked"] .bb-i-lock, .bb-node[data-st="off"] .bb-i-lock { display: block; }
+  .bb-node[data-st="done"] .bb-i-check { display: block; }
+  .bb-node[data-st="next"] .bb-i-star { display: block; }
+  .bb-node[data-st="mystery"] .bb-q { display: block; }
+  .bb-node[data-st="done"] .bb-dot { background: var(--bb-a); border-color: var(--bb-a); color: #06130d; box-shadow: 0 0 0 4px var(--bb-soft); }
+  .bb-node[data-st="next"] .bb-dot { background: #1b1b1f; border-color: var(--bb-a2); color: var(--bb-a2); transform: scale(1.12); }
+  .bb-node[data-st="next"] .bb-dot::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--bb-a2); opacity: 0; animation: bbPulse 1.8s ease-out infinite; }
+  @keyframes bbPulse { 0% { opacity: .7; transform: scale(.8); } 100% { opacity: 0; transform: scale(1.35); } }
+  .bb-node[data-st="mystery"] .bb-dot { border-color: var(--bb-a); color: var(--bb-a); border-style: dashed; }
+  .bb-node[data-st="off"] .bb-dot { border-style: dashed; opacity: .75; }
+  .bb-node.bb-pop .bb-dot { animation: bbPop .7s var(--ease-spring); }
+  @keyframes bbPop { 0% { transform: scale(.5); } 55% { transform: scale(1.35); } 100% { transform: scale(1); } }
+  .bb-at { margin-top: 7px; font-family: var(--font-display); font-size: 13px; font-weight: 800; color: var(--text-dim); white-space: nowrap; }
+  .bb-node[data-st="done"] .bb-at, .bb-node[data-st="next"] .bb-at { color: var(--text); }
+  .bb-amt { margin-top: 1px; font-size: 12px; font-weight: 700; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; transition: color .5s; }
+  .bb-node[data-st="done"] .bb-amt { color: var(--bb-a); }
+  .bb-node[data-st="next"] .bb-amt { color: var(--bb-a2); }
+  .bb-amt2 { font-size: 10.5px; font-weight: 600; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bb-amt2:empty { display: none; }
+  .bb-tk { font-style: normal; }
+  #bonusBox[data-state="sealed"] .bb-amt { color: var(--bb-a2); }
+  #bonusBox[data-state="sealed"] .bb-amt2 { color: var(--text-dim); font-size: 12px; font-weight: 700; }
+  .bb-swap { animation: bbSwap .55s var(--ease-out); }
+  @keyframes bbSwap { 0% { opacity: 0; transform: translateY(7px) scale(.94); } 100% { opacity: 1; transform: none; } }
+
+  .bb-legend { display: none; justify-content: center; gap: 14px; margin-top: 8px; font-size: 11px; color: var(--text-dim); }
+  #bonusBox[data-state="sealed"] .bb-legend { display: flex; }
+  .bb-legend span::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; background: var(--bb-a2); }
+  .bb-legend span + span::before { background: var(--text-dim); }
+  .bb-vsnote:empty { display: none; }
+  .bb-alt { margin-top: 14px; font-size: 13px; color: var(--text-dim); }
+  .bb-alt b { margin-left: 4px; font-size: 15px; font-weight: 700; color: #f87171; font-variant-numeric: tabular-nums; }
+  #bonusBox[data-state="losing"] .bb-alt b, #bonusBox[data-state="tie"] .bb-alt b { color: #34d399; }
+  #bonusBox[data-live="0"] .bb-alt { display: none; }
+
+  @media (max-width: 640px) {
+    #bonusBox { padding: 14px 12px 12px; }
+    .bb-head { gap: 6px 10px; }
+      .bb-tk { display: none; }
+    .bb-track + .bb-node .bb-at { font-size: 9.5px; letter-spacing: -0.03em; line-height: 1.5; }
+    .bb-hero { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+    .bb-s-next { grid-column: 1 / -1; grid-row: 1; }
+    .bb-big { font-size: 22px; }
+    .bb-big.bb-two { font-size: 15px; }
+    .bb-dot { width: 26px; height: 26px; } .bb-dot svg { width: 12px; height: 12px; }
+    .bb-track { top: 10px; }
+    .bb-at { font-size: 11.5px; }
+    .bb-amt { font-size: 10px; letter-spacing: -0.02em; }
+    .bb-amt2 { font-size: 9px; letter-spacing: -0.02em; }
+    #bonusBox[data-state="sealed"] .bb-amt2 { font-size: 10px; }
+  }
+
+  /* "tap to open your reward" (shown when sound is still blocked by the browser) */
+  #bonusLoss { position: fixed; inset: 0; z-index: 960; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; background: rgba(6,7,10,.96); overflow: hidden; }
+  #bonusLoss.bl-on { background: radial-gradient(circle at 50% 45%, #3b1016, #0a0507 75%); }
+  #bonusLoss .bl-ic { font-size: 64px; line-height: 1.1; }
+  #bonusLoss .bl-h { font-size: clamp(28px, 6vw, 52px); font-weight: 700; letter-spacing: -.02em; margin: 10px 0 18px; }
+  #bonusLoss .bl-btn { font: inherit; font-size: 15px; font-weight: 600; padding: 12px 26px; border: 0; border-radius: 10px; background: #fbbf24; color: #1c1303; cursor: pointer; }
+  #bonusLoss .bl-btn:disabled { opacity: .6; cursor: default; }
+  #bonusLoss .bl-card { position: relative; width: min(440px, 100%); }
+  #bonusLoss.bl-on .bl-card > .bl-ic { animation: blSob .5s ease-in-out infinite alternate; }
+  #bonusLoss .bl-score { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 26px; color: var(--text-dim); font-size: 15px; }
+  #bonusLoss .bl-score b { color: var(--text); font-size: 20px; margin-left: 4px; }
+  #bonusLoss .bl-riv, #bonusLoss .bl-riv b { color: #f87171; }
+  #bonusLoss .bl-sub { margin: 16px 0 24px; color: var(--text-dim); font-size: 14px; }
+  #bonusLoss .bl-bar { height: 4px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; }
+  #bonusLoss .bl-bar span { display: block; height: 100%; background: #ef4444; transform-origin: left; animation: blBar linear forwards; }
+  #bonusLoss .bl-rain i { position: absolute; top: -50px; font-style: normal; opacity: .55; animation: blFall 5s linear infinite; }
+  @keyframes blSob { from { transform: translateY(0) rotate(-6deg); } to { transform: translateY(8px) rotate(6deg); } }
+  @keyframes blBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes blFall { to { transform: translateY(calc(100vh + 100px)) rotate(200deg); } }
+  @media (prefers-reduced-motion: reduce) { #bonusLoss .bl-rain { display: none; } #bonusLoss.bl-on .bl-card > .bl-ic { animation: none; } }
+  #bonusGift { position: fixed; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom, 0px)); z-index: 450; transform: translateX(-50%);
+    display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px 12px 14px; border: 0; border-radius: 999px; cursor: pointer; max-width: calc(100vw - 24px);
+    font-family: var(--font-display); font-size: 15px; font-weight: 800; color: #1a1204; white-space: nowrap;
+    background: linear-gradient(180deg, #fde68a, #f59e0b); box-shadow: 0 10px 30px rgba(245,158,11,0.45), 0 0 0 1px rgba(255,255,255,0.25) inset;
+    animation: bbGiftIn .6s var(--ease-spring) both, bbGiftBob 1.6s ease-in-out .6s infinite; }
+  #bonusGift .bg-ic { font-size: 22px; line-height: 1; animation: bbGiftShake 1.6s ease-in-out infinite; }
+  #bonusGift::after { content: ''; position: absolute; inset: 0; border-radius: 999px; border: 2px solid #fbbf24; opacity: 0; animation: bbPulse 1.6s ease-out infinite; pointer-events: none; }
+  @keyframes bbGiftIn { from { opacity: 0; transform: translateX(-50%) translateY(30px) scale(.7); } to { opacity: 1; transform: translateX(-50%); } }
+  @keyframes bbGiftBob { 0%,100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-5px); } }
+  @keyframes bbGiftShake { 0%,60%,100% { transform: rotate(0); } 68% { transform: rotate(-14deg); } 76% { transform: rotate(12deg); } 84% { transform: rotate(-8deg); } 92% { transform: rotate(5deg); } }
+
+  /* ============================================================
+     MILESTONE CELEBRATIONS — full screen
+     ============================================================ */
+  #bonusCelebration { --hit: 0s; position: fixed; inset: 0; z-index: 950; overflow: hidden; display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity .35s; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; contain: strict;
+    font-family: var(--font-display); color: #fff; }
+  #bonusCelebration.bc-in { opacity: 1; }
+  #bonusCelebration.bc-out { opacity: 0; }
+  .bc-bg, .bc-flash, .bc-canvas { position: absolute; inset: 0; }
+  .bc-canvas { width: 100%; height: 100%; pointer-events: none; }
+  .bc-flash { background: #fff; opacity: 0; pointer-events: none; }
+  .bc-rays { position: absolute; left: 50%; top: 50%; width: 160vmax; height: 160vmax; margin: -80vmax 0 0 -80vmax; pointer-events: none; opacity: 0; border-radius: 50%; }
+  .bc-stage { position: relative; z-index: 2; width: 100%; display: flex; justify-content: center; padding: 16px; }
+  .bc-card { position: relative; text-align: center; width: min(92vw, 560px); }
+  .bc-card > * { animation: bcRise .6s var(--ease-spring) both; }
+  .bc-emblem { font-size: min(64px, 9vh); line-height: 1; animation-delay: calc(var(--hit) + .05s); }
+  .bc-kicker { margin-top: 8px; font-size: clamp(12px, 3.4vw, 16px); font-weight: 800; letter-spacing: .28em; text-transform: uppercase; animation-delay: calc(var(--hit) + .12s); }
+  .bc-num { font-size: min(24vw, 19vh, 170px); font-weight: 800; line-height: .95; letter-spacing: -0.04em; animation-delay: var(--hit); }
+  .bc-num small { display: block; font-size: .16em; letter-spacing: .4em; margin: .25em 0 0 .4em; font-weight: 800; }
+  .bc-title { margin-top: 10px; font-size: clamp(15px, 4.2vw, 21px); font-weight: 700; animation-delay: calc(var(--hit) + .3s); }
+  .bc-name { display: inline-block; margin-top: 10px; padding: 5px 16px; border-radius: 999px; font-size: clamp(14px, 4vw, 18px); font-weight: 800; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.22); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; animation-delay: calc(var(--hit) + .4s); }
+  .bc-amt { margin-top: 12px; font-size: min(12vw, 9vh, 68px); font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; animation-delay: calc(var(--hit) + .55s); }
+  .bc-amt small { display: block; font-size: .26em; font-weight: 700; letter-spacing: .04em; opacity: .85; margin-top: 4px; }
+  .bc-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; animation-delay: calc(var(--hit) + .55s); }
+  .bc-two > div { padding: 10px 8px; border-radius: 14px; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.2); }
+  .bc-two .l { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
+  .bc-two .a { font-size: min(6.4vw, 34px); font-weight: 800; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bc-two .t { font-size: 12px; font-weight: 600; opacity: .85; }
+  .bc-total { margin-top: 8px; font-size: clamp(14px, 4vw, 18px); font-weight: 700; animation-delay: calc(var(--hit) + .7s); }
+  .bc-total b { font-weight: 800; font-variant-numeric: tabular-nums; }
+  .bc-fine { margin-top: 8px; font-size: 12px; font-weight: 500; opacity: .75; line-height: 1.4; animation-delay: calc(var(--hit) + .85s); }
+  .bc-hint { position: absolute; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 3; text-align: center; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: rgba(255,255,255,0.6); animation: bcFade .6s ease calc(var(--hit) + 1.6s) both; }
+  @keyframes bcRise { from { opacity: 0; transform: translateY(26px) scale(.9); } to { opacity: 1; transform: none; } }
+  @keyframes bcFade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes bcSpin { to { transform: rotate(360deg); } }
+  @keyframes bcFlash { 0% { opacity: 0; } 8% { opacity: .9; } 100% { opacity: 0; } }
+  @keyframes bcShake { 0%,100% { transform: none; } 12% { transform: translate(-9px, 5px); } 26% { transform: translate(8px, -6px); } 40% { transform: translate(-6px, -4px); } 56% { transform: translate(5px, 4px); } 72% { transform: translate(-3px, 2px); } 88% { transform: translate(2px, -1px); } }
+  @keyframes bcSlam { 0% { opacity: 0; transform: scale(3.2); } 60% { opacity: 1; transform: scale(.94); } 100% { opacity: 1; transform: scale(1); } }
+  @keyframes bcRaysIn { from { opacity: 0; } }
+
+  .bc-m600 .bc-card::before, .bc-m700 .bc-card::before, .bc-m800 .bc-card::before { content: ''; position: absolute; inset: -14% -28%; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgba(0,0,0,0.62), rgba(0,0,0,0.35) 55%, transparent); animation: bcFade .8s ease var(--hit) both; }
+  /* --- 400: gloriously cheesy --- */
+  .bc-m400 { --hit: .1s; font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', cursive; }
+  .bc-m400 .bc-bg { background: #ffe94d; }
+  .bc-m400 .bc-rays { opacity: 1; background: repeating-conic-gradient(#ff5fa8 0 15deg, #ffe94d 15deg 30deg); animation: bcSpin 14s linear infinite; }
+  .bc-m400 .bc-card { padding: 18px 16px 20px; background: #fff; color: #1b1b1b; border: 6px dashed #22c55e; border-radius: 26px; box-shadow: 10px 10px 0 #7c3aed; width: min(88vw, 470px);
+    animation: bc4Card .7s var(--ease-spring) var(--hit) both, bc4Wob 1.1s ease-in-out calc(var(--hit) + .7s) infinite; }
+  @keyframes bc4Card { from { opacity: 0; transform: scale(.2) rotate(-200deg); } to { opacity: 1; transform: rotate(-3deg); } }
+  @keyframes bc4Wob { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) scale(1.02); } }
+  .bc-m400 .bc-emblem { animation: bcRise .5s var(--ease-spring) var(--hit) both; }
+  .bc-m400 .bc-emblem span { display: inline-block; animation: bc4Dance .5s ease-in-out infinite alternate; }
+  .bc-m400 .bc-emblem span:nth-child(2) { animation-delay: .17s; font-size: 1.25em; } .bc-m400 .bc-emblem span:nth-child(3) { animation-delay: .34s; }
+  @keyframes bc4Dance { from { transform: translateY(0) rotate(-14deg); } to { transform: translateY(-10px) rotate(14deg); } }
+  .bc-m400 .bc-kicker { color: #e11d48; letter-spacing: .06em; font-size: clamp(15px, 4.6vw, 22px); }
+  .bc-m400 .bc-num { font-size: min(21vw, 16vh, 130px); color: #7c3aed; background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e, #3b82f6, #a855f7); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding: 0 .08em; }
+  .bc-m400 .bc-num small { -webkit-text-fill-color: #1b1b1b; letter-spacing: .2em; }
+  .bc-m400 .bc-name { background: #fde047; border: 3px solid #1b1b1b; color: #1b1b1b; }
+  .bc-m400 .bc-amt { color: #16a34a; text-shadow: 3px 3px 0 #fde047; }
+  .bc-m400 .bc-two > div { background: #fef9c3; border: 2px dashed #1b1b1b; }
+  .bc-m400 .bc-hint { color: #1b1b1b; font-weight: 700; }
+  .bc-marq { position: absolute; left: 0; right: 0; z-index: 1; overflow: hidden; white-space: nowrap; background: #1d4ed8; color: #fff; font-weight: 700; font-size: 16px; padding: 6px 0; border-block: 3px solid #fde047; pointer-events: none; }
+  .bc-marq.t { top: 0; } .bc-marq.b { bottom: 44px; background: #be185d; }
+  .bc-marq span { display: inline-block; padding-right: 2em; animation: bc4Marq 9s linear infinite; }
+  .bc-marq.b span { animation-direction: reverse; }
+  @keyframes bc4Marq { to { transform: translateX(-100%); } }
+  .bc-clip { position: absolute; z-index: 1; font-size: min(15vw, 84px); line-height: 1; pointer-events: none; animation: bc4Bounce .6s ease-in-out infinite alternate; }
+  .bc-clip.c1 { left: 4%; top: 12%; } .bc-clip.c2 { right: 4%; top: 13%; animation-delay: .2s; } .bc-clip.c3 { left: 5%; bottom: 14%; animation-delay: .3s; } .bc-clip.c4 { right: 5%; bottom: 15%; animation-delay: .1s; }
+  @keyframes bc4Bounce { from { transform: translateY(0) rotate(-12deg) scale(.9); } to { transform: translateY(-22px) rotate(12deg) scale(1.1); } }
+
+  /* --- 500: clean level-up --- */
+  .bc-m500 { --hit: .15s; }
+  .bc-m500 .bc-bg { background: radial-gradient(ellipse at 50% 42%, #0b3b2c 0%, #062119 45%, #030a08 100%); }
+  .bc-m500 .bc-rays { opacity: .5; background: repeating-conic-gradient(rgba(52,211,153,0.16) 0 6deg, transparent 6deg 18deg); -webkit-mask-image: radial-gradient(circle, #000 0, transparent 46%); mask-image: radial-gradient(circle, #000 0, transparent 46%); animation: bcSpin 40s linear infinite, bcRaysIn 1s ease var(--hit) both; }
+  .bc-m500 .bc-emblem { perspective: 400px; }
+  .bc-coin { display: inline-flex; align-items: center; justify-content: center; width: 1.25em; height: 1.25em; border-radius: 50%; font-size: 1em; font-weight: 800; color: #7a4a00;
+    background: radial-gradient(circle at 35% 30%, #fff3b0, #fbbf24 55%, #d97706); border: 3px solid #fde68a; box-shadow: 0 6px 24px rgba(251,191,36,0.5); animation: bc5Coin 1.5s var(--ease-out) var(--hit) both; }
+  .bc-coin i { font-style: normal; font-size: .62em; }
+  @keyframes bc5Coin { 0% { transform: translateY(40px) rotateY(0); } 100% { transform: none; transform: rotateY(1080deg); } }
+  .bc-m500 .bc-kicker { color: #6ee7b7; }
+  .bc-m500 .bc-num { color: #ecfdf5; text-shadow: 0 6px 40px rgba(52,211,153,0.45); }
+  .bc-m500 .bc-num small { color: #6ee7b7; }
+  .bc-m500 .bc-amt { color: #fcd34d; text-shadow: 0 4px 30px rgba(251,191,36,0.4); }
+  .bc-m500 .bc-title { color: #d1fae5; }
+
+  /* --- 600: power surge --- */
+  .bc-m600 { --hit: .25s; }
+  .bc-m600 .bc-bg { background: radial-gradient(ellipse at 50% 45%, #10307a 0%, #07153d 45%, #02040f 100%); }
+  .bc-m600 .bc-rays { opacity: .8; background: repeating-conic-gradient(rgba(56,189,248,0.30) 0 3deg, transparent 3deg 11deg, rgba(129,140,248,0.2) 11deg 13deg, transparent 13deg 24deg); -webkit-mask-image: radial-gradient(circle, #000 4%, transparent 50%); mask-image: radial-gradient(circle, #000 4%, transparent 50%); animation: bcSpin 22s linear infinite, bcRaysIn .5s ease var(--hit) both; }
+  .bc-m600 .bc-flash { background: #dff4ff; animation: bcFlash .7s ease-out var(--hit) both; }
+  .bc-m600 .bc-stage { animation: bcShake .55s linear var(--hit); }
+  .bc-m600 .bc-num { font-style: italic; color: #fff; text-shadow: 0 0 28px #38bdf8, 0 0 70px rgba(59,130,246,0.8); animation: bcSlam .5s cubic-bezier(.2,.9,.3,1.2) var(--hit) both; }
+  .bc-m600 .bc-num small { color: #7dd3fc; font-style: normal; }
+  .bc-m600 .bc-kicker { color: #7dd3fc; text-shadow: 0 0 18px rgba(56,189,248,0.8); }
+  .bc-m600 .bc-emblem { filter: drop-shadow(0 0 18px #38bdf8); animation: bcRise .6s var(--ease-spring) calc(var(--hit) + .05s) both; }
+  .bc-m600 .bc-emblem span { display: inline-block; animation: bc6Zap 1.3s steps(1) calc(var(--hit) + .6s) infinite; }
+  @keyframes bc6Zap { 0%,100% { transform: none; opacity: 1; } 46% { transform: scale(1.2) rotate(-8deg); opacity: 1; } 50% { opacity: .35; } 54% { transform: scale(1.1) rotate(6deg); opacity: 1; } }
+  .bc-m600 .bc-amt { color: #fde047; text-shadow: 0 0 30px rgba(253,224,71,0.55); }
+  .bc-m600 .bc-name { background: rgba(56,189,248,0.16); border-color: rgba(125,211,252,0.5); }
+
+  /* --- 700: cinematic gold --- */
+  .bc-m700 { --hit: .9s; }
+  .bc-m700 .bc-bg { background: radial-gradient(ellipse at 50% 55%, #4a1905 0%, #1c0903 50%, #050201 100%); }
+  .bc-m700 .bc-rays { opacity: .9; background: repeating-conic-gradient(rgba(251,191,36,0.34) 0 4deg, transparent 4deg 14deg, rgba(248,113,113,0.16) 14deg 17deg, transparent 17deg 30deg); -webkit-mask-image: radial-gradient(circle, #000 3%, transparent 52%); mask-image: radial-gradient(circle, #000 3%, transparent 52%); animation: bcSpin 30s linear infinite, bcRaysIn 1.2s ease var(--hit) both; }
+  .bc-m700 .bc-flash { background: #fff1c2; animation: bcFlash .9s ease-out var(--hit) both; }
+  .bc-m700 .bc-stage { animation: bcShake .6s linear var(--hit); }
+  .bc-bars i { position: absolute; left: 0; right: 0; height: 9vh; background: #000; z-index: 3; pointer-events: none; }
+  .bc-bars i:first-child { top: 0; animation: bc7BarT .7s var(--ease-out) both; } .bc-bars i:last-child { bottom: 0; animation: bc7BarB .7s var(--ease-out) both; }
+  @keyframes bc7BarT { from { transform: translateY(-100%); } } @keyframes bc7BarB { from { transform: translateY(100%); } }
+  .bc-streak { position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1px; z-index: 1; pointer-events: none; background: linear-gradient(90deg, transparent, #fde68a 30%, #fff 50%, #fde68a 70%, transparent); box-shadow: 0 0 24px 4px rgba(251,191,36,0.7);
+    animation: bc7Streak 1.25s cubic-bezier(.6,0,.9,.4) both; }
+  @keyframes bc7Streak { 0% { transform: scaleX(0); opacity: 0; } 20% { opacity: 1; } 72% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1) scaleY(40); opacity: 0; } }
+  .bc-m700 .bc-hint { bottom: calc(9vh + 10px); }
+  .bc-m700 .bc-num { background: linear-gradient(180deg, #fff7d6 0%, #fcd34d 38%, #f59e0b 62%, #b45309 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 8px 30px rgba(245,158,11,0.55)); animation: bcSlam .6s cubic-bezier(.2,.9,.3,1.15) var(--hit) both; }
+  .bc-m700 .bc-num small { -webkit-text-fill-color: #fcd34d; }
+  .bc-m700 .bc-kicker { color: #fcd34d; letter-spacing: .42em; }
+  .bc-m700 .bc-emblem { filter: drop-shadow(0 0 22px rgba(251,191,36,0.8)); animation: bc7Crown 1s var(--ease-spring) calc(var(--hit) + .15s) both; }
+  @keyframes bc7Crown { from { opacity: 0; transform: translateY(-90px) rotate(-25deg) scale(1.6); } to { opacity: 1; transform: none; } }
+  .bc-m700 .bc-amt { color: #fff; text-shadow: 0 0 34px rgba(251,191,36,0.75); }
+  .bc-m700 .bc-name { background: rgba(251,191,36,0.14); border-color: rgba(252,211,77,0.55); color: #fde68a; }
+  .bc-m700 .bc-title { color: #fde68a; }
+
+  /* --- 800: legendary --- */
+  .bc-m800 { --hit: 1.4s; }
+  .bc-m800 .bc-bg { background: radial-gradient(ellipse at 50% 50%, #1b0b45 0%, #0a0424 45%, #010006 100%); }
+  .bc-aurora { position: absolute; inset: -20%; pointer-events: none; opacity: 0; animation: bcFade 1.6s ease var(--hit) both; }
+  .bc-aurora i { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; opacity: .55; }
+  .bc-aurora i:nth-child(1) { left: -10%; top: -20%; background: radial-gradient(circle, rgba(236,72,153,0.75), transparent 62%); animation: bc8Drift 7s ease-in-out infinite alternate; }
+  .bc-aurora i:nth-child(2) { right: -12%; top: 5%; background: radial-gradient(circle, rgba(56,189,248,0.7), transparent 62%); animation: bc8Drift 8s ease-in-out -3s infinite alternate-reverse; }
+  .bc-aurora i:nth-child(3) { left: 18%; bottom: -30%; background: radial-gradient(circle, rgba(251,191,36,0.6), transparent 62%); animation: bc8Drift 6s ease-in-out -1s infinite alternate; }
+  @keyframes bc8Drift { from { transform: translate(-6%, -4%) scale(.9); } to { transform: translate(8%, 6%) scale(1.15); } }
+  .bc-m800 .bc-rays { opacity: 1; background: repeating-conic-gradient(rgba(253,224,71,0.34) 0 3deg, transparent 3deg 10deg, rgba(244,114,182,0.24) 10deg 12deg, transparent 12deg 20deg, rgba(103,232,249,0.24) 20deg 22deg, transparent 22deg 30deg); -webkit-mask-image: radial-gradient(circle, #000 3%, transparent 54%); mask-image: radial-gradient(circle, #000 3%, transparent 54%); animation: bcSpin 26s linear infinite, bcRaysIn 1s ease var(--hit) both; }
+  .bc-rays.r2 { animation: bcSpin 38s linear infinite reverse, bcRaysIn 1s ease var(--hit) both !important; opacity: .6 !important; }
+  .bc-m800 .bc-flash { animation: bcFlash 1.1s ease-out var(--hit) both, bcFlash .9s ease-out calc(var(--hit) + 3.8s); }
+  .bc-m800 .bc-stage { animation: bcShake .7s linear var(--hit), bcShake .6s linear calc(var(--hit) + 3.8s); }
+  .bc-pre { position: absolute; left: 0; right: 0; top: 50%; margin-top: -1em; z-index: 2; text-align: center; font-size: clamp(14px, 4vw, 20px); font-weight: 700; letter-spacing: .35em; text-transform: uppercase; color: #c4b5fd; pointer-events: none; animation: bc8Pre 1.4s ease both; }
+  @keyframes bc8Pre { 0% { opacity: 0; transform: scale(.8); } 30% { opacity: 1; } 80% { opacity: 1; transform: scale(1.05); } 100% { opacity: 0; transform: scale(1.6); } }
+  .bc-m800 .bc-emblem { position: relative; display: inline-block; font-size: min(78px, 10vh); filter: drop-shadow(0 0 26px rgba(253,224,71,0.9)); animation: bc8Trophy 1.1s var(--ease-spring) calc(var(--hit) + .1s) both; }
+  @keyframes bc8Trophy { from { opacity: 0; transform: translateY(80px) scale(.2) rotate(30deg); } to { opacity: 1; transform: none; } }
+  .bc-orbit { position: absolute; left: 50%; top: 50%; width: 2.3em; height: 2.3em; margin: -1.15em 0 0 -1.15em; animation: bcSpin 3.2s linear infinite; }
+  .bc-orbit b { position: absolute; font-size: .3em; color: #fde68a; font-weight: 400; }
+  .bc-orbit b:nth-child(1) { left: 50%; top: -6%; } .bc-orbit b:nth-child(2) { right: -4%; bottom: 18%; color: #f9a8d4; } .bc-orbit b:nth-child(3) { left: -4%; bottom: 18%; color: #67e8f9; }
+  .bc-m800 .bc-kicker { font-size: clamp(16px, 5.4vw, 30px); letter-spacing: .34em; margin-right: -.34em; background: linear-gradient(90deg, #fde047, #f472b6, #67e8f9, #fde047, #f472b6); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: bcRise .6s var(--ease-spring) calc(var(--hit) + .12s) both, bc8Hue 3s linear infinite; }
+  @keyframes bc8Hue { to { background-position: -150% 0; } }
+  .bc-m800 .bc-num { background: linear-gradient(180deg, #ffffff 0%, #fef08a 35%, #fbbf24 60%, #f472b6 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 36px rgba(253,224,71,0.6)); animation: bcSlam .7s cubic-bezier(.2,.9,.3,1.15) var(--hit) both, bc8Beat 1s ease-in-out calc(var(--hit) + 3.8s) 3; }
+  @keyframes bc8Beat { 0%,100% { transform: scale(1); } 30% { transform: scale(1.09); } }
+  .bc-m800 .bc-num small { -webkit-text-fill-color: #fde68a; }
+  .bc-m800 .bc-amt { color: #fff; text-shadow: 0 0 36px rgba(253,224,71,0.85), 0 0 80px rgba(244,114,182,0.5); }
+  .bc-m800 .bc-name { background: linear-gradient(90deg, rgba(253,224,71,0.22), rgba(244,114,182,0.22), rgba(103,232,249,0.22)); border-color: rgba(255,255,255,0.5); }
+  .bc-m800 .bc-total b { color: #fde047; }
+  .bc-max { display: inline-block; margin-top: 10px; padding: 5px 14px; border-radius: 8px; font-size: 13px; font-weight: 800; letter-spacing: .18em; color: #1a1204; background: linear-gradient(90deg, #fde047, #fbbf24); animation-delay: calc(var(--hit) + 1s) !important; }
+
+  /* calm version (reduced motion): no movement, just a gentle fade */
+  #bonusCelebration.bc-calm *, #bonusCelebration.bc-calm *::before, #bonusCelebration.bc-calm *::after { animation: none !important; }
+  #bonusCelebration.bc-calm .bc-rays { opacity: .35; }
+  #bonusCelebration.bc-calm .bc-aurora { opacity: .6; }
+  #bonusCelebration.bc-calm .bc-pre, #bonusCelebration.bc-calm .bc-streak, #bonusCelebration.bc-calm .bc-canvas { display: none; }
+  #bonusCelebration.bc-calm.bc-m400 .bc-card { transform: rotate(-2deg); }
+  @media (prefers-reduced-motion: reduce) {
+    #bonusBox, #bonusBox *, #bonusBox *::before, #bonusBox *::after, #bonusGift, #bonusGift * , #bonusGift::after { animation: none !important; transition: none !important; }
+  }
+  @media (max-height: 560px) { .bc-emblem, .bc-fine, .bc-clip { display: none !important; } }
 
   /* === Phone: sheets scroll sideways, nothing gets cut off === */
   @media (max-width: 768px) {
@@ -3058,6 +3400,7 @@
     if (currentPage === 'clients') renderClientsCRM();
     if (currentPage === 'leads') { renderPriorityClients(); renderLeads(); }
     populateEditorFilter();
+    try { bonusCelebrationTick(); } catch (e) { console.error('Bonus celebration check failed:', e); }
   }
 
   function populateMonthSelectors() {
@@ -3305,6 +3648,7 @@
       renderCRMFlat();
     }
     renderTeamPulse();
+    try { renderBonusBox(); } catch (e) { console.error('Bonus box failed:', e); }
   }
   // Re-render whichever CRM-type view is currently active (used after cell edits so updates show live)
   function renderActiveCRM() {
@@ -4261,7 +4605,7 @@
       '<th style="width:44px">#</th>' +
       cols.map(c => `<th>${escapeHtml(c.label)}${(!c.locked && isAdmin()) ? `<span class="col-menu" onclick="deleteColumn('${c.id}')" title="Delete column">✕</span>` : ''}</th>`).join('') +
       (showActions ? '<th style="width:44px"></th>' : '');
-    renderFlatStats();
+    if (isEditor()) setSidebarUser(editorName());
     const rows = getRows();
     const body = document.getElementById('crmBody');
     const span = cols.length + 1 + (showActions ? 1 : 0);
@@ -4282,33 +4626,20 @@
         ? `<td style="text-align:center"><span class="row-delete" onclick="deleteRow('${r.id}')" title="Delete row" style="display:inline-flex;vertical-align:middle">${trash}</span></td>`
         : '<td></td>';
       return `<tr data-row="${r.id}">${num}${cells}${del}</tr>`;
-    }).join('');
+    }).join('') + flatSummaryRow(span);
   }
 
-  // Compact summary above the editor's own sheet
-  function renderFlatStats() {
-    let el = document.getElementById('flatStats');
-    if (!isEditor()) { if (el) el.style.display = 'none'; return; }
-    if (!el) {
-      el = document.createElement('div');
-      el.id = 'flatStats';
-      el.className = 'flat-stats';
-      const wrap = document.getElementById('crmFlatWrap');
-      wrap.parentNode.insertBefore(el, wrap);
-    }
+  // Gray totals row at the bottom of the editor's own sheet
+  function flatSummaryRow(span) {
+    if (!isEditor()) return '';
     const prows = periodRows();
     const done = prows.filter(r => r.status === 'Done');
     const ptsOf = r => r.points != null ? Number(r.points) : pointsFromRevenue(r.revenue);
     const pts = done.reduce((s, r) => s + ptsOf(r), 0);
     const pipe = prows.filter(r => r.status !== 'Done').reduce((s, r) => s + ptsOf(r), 0);
-    const stat = (label, value, sub, accent) => `<div class="fs-item"><div class="fs-label">${label}</div><div class="fs-value"${accent ? ` style="color:${accent}"` : ''}>${value}</div>${sub ? `<div class="fs-sub">${sub}</div>` : ''}</div>`;
-    el.style.display = '';
-    el.innerHTML =
-      stat('Projects', prows.length) +
-      stat('Done', done.length, null, 'var(--green)') +
-      stat('In progress', prows.length - done.length) +
-      stat('Points earned', pts, pipe ? `+${pipe} in pipeline` : null, 'var(--text)');
-    setSidebarUser(editorName());
+    return `<tr class="shadow-row"><td></td><td colspan="${span - 1}"><div class="shadow-totals">
+      <span>${prows.length} project${prows.length === 1 ? '' : 's'}</span><span>${done.length} done</span><span>${prows.length - done.length} in progress</span><span>${pts} points${pipe ? ` (+${pipe} in pipeline)` : ''}</span>
+    </div></td></tr>`;
   }
 
   function renderCRMGrouped() {
@@ -8377,6 +8708,939 @@
         showToast(`Fixed month boundary — ${moved} project${moved===1?'':'s'} moved back to this month`);
       }
     } catch(e) { console.error('Boundary fix failed:', e); }
+  }
+
+  // ===================================================================
+  // BONUS RACE — milestone bonuses for editors.
+  // Display only: nothing here is saved to the database or added to salaries.
+  // Config + pure logic first (testable from the console), rendering after.
+  // ===================================================================
+  const BONUS_START_PERIOD = '2026-12';
+  // Each step's amount is ADDED to the ones before it. `flat` is paid just for being on the winning team.
+  const BONUS_LADDERS = {
+    winning: { flat: 2000, steps: [ { at:400, add:1500 }, { at:500, add:1000 }, { at:600, add:2000 }, { at:700, add:1500 }, { at:800, add:2000 } ] },
+    losing:  { flat: 0,    steps: [ { at:400, add:2000 }, { at:500, add:500 },  { at:600, add:500 },  { at:700, add:2000 }, { at:800, add:3000 } ] }
+  };
+  const BONUS_MILESTONES = [400, 500, 600, 700, 800];
+
+  // Pure: what a given number of points pays on the winning or the losing ladder.
+  function bonusFor(points, isWinning) {
+    const L = isWinning ? BONUS_LADDERS.winning : BONUS_LADDERS.losing;
+    points = Number(points) || 0;
+    let run = L.flat, total = L.flat, next = null, reachedAt = 0, prevAt = 0;
+    const steps = L.steps.map(s => {
+      run += s.add;
+      const reached = points >= s.at;
+      if (reached) { total = run; reachedAt = s.at; }
+      else if (!next) next = { at: s.at, add: s.add, left: s.at - points, totalAfter: run, from: prevAt };
+      prevAt = s.at;
+      return { at: s.at, add: s.add, reached, totalAt: run };
+    });
+    return { isWinning: !!isWinning, points, flat: L.flat, total, max: run, steps, next, reachedAt };
+  }
+  // Sum of the step amounts between two milestones (after `fromAt`, up to and including `toAt`).
+  function bonusGainBetween(fromAt, toAt, isWinning) {
+    const L = isWinning ? BONUS_LADDERS.winning : BONUS_LADDERS.losing;
+    return L.steps.reduce((s, st) => s + (st.at > fromAt && st.at <= toAt ? st.add : 0), 0);
+  }
+  function bonusPeriodActive(pk) { return !!pk && pk >= BONUS_START_PERIOD && pk <= currentPeriodKey(); }
+  function bonusSealed(pk) { return pk === currentPeriodKey() && isLeaderboardLocked(); }
+
+  // Team + editor Done points for a period — same maths as the leaderboard.
+  function bonusStandings(pk) {
+    pk = pk || currentPeriodKey();
+    const teams = teamsFor(pk) || [];
+    const teamPoints = {}, editorPoints = {};
+    teams.forEach(t => { teamPoints[t.id] = 0; });
+    (data.rows || []).forEach(r => {
+      if ((r.period || currentPeriodKey()) !== pk || r.status !== 'Done') return;
+      if (!r.editor || isFreelanceRow(r)) return;
+      const pts = (r.points != null ? Number(r.points) : pointsFromRevenue(r.revenue)) || 0;
+      editorPoints[r.editor] = (editorPoints[r.editor] || 0) + pts;
+      const t = editorTeamFor(r.editor, pk);
+      if (t) teamPoints[t.id] = (teamPoints[t.id] || 0) + pts;
+    });
+    const list = teams.map(t => ({ id: t.id, name: t.name || ('Team ' + (t.leader || '')), points: teamPoints[t.id] || 0 }))
+      .sort((a, b) => b.points - a.points);
+    // Winner = strictly the most points. A tie (0-0 included) means nobody is winning.
+    const winnerId = (list.length >= 2 && list[0].points > list[1].points) ? list[0].id : null;
+    return { pk, teams: list, teamPoints, editorPoints, winnerId, tie: winnerId === null };
+  }
+
+  // Everything one editor's box needs for one period. null = no box for this person/period.
+  function bonusViewFor(name, pk) {
+    pk = pk || currentPeriodKey();
+    if (!name || !bonusPeriodActive(pk) || isFreelanceName(name)) return null;
+    const team = editorTeamFor(name, pk);
+    if (!team) return null;
+    const st = bonusStandings(pk);
+    const points = st.editorPoints[name] || 0;
+    const sealed = bonusSealed(pk);
+    const winning = st.winnerId === team.id;
+    const view = {
+      pk, name, points, final: pk !== currentPeriodKey(),
+      state: sealed ? 'sealed' : st.tie ? 'tie' : winning ? 'winning' : 'losing',
+      ifWin: bonusFor(points, true), ifNot: bonusFor(points, false),
+      now: null, team: null, rival: null
+    };
+    if (!sealed) {   // while sealed, nothing about the team race leaves this function
+      const mine = st.teams.find(t => t.id === team.id) || { name: team.name, points: 0 };
+      const rival = st.teams.find(t => t.id !== team.id) || null;
+      view.now = winning ? view.ifWin : view.ifNot;
+      view.team = { name: mine.name, points: mine.points };
+      view.rival = rival ? { name: rival.name, points: rival.points } : null;
+    }
+    return view;
+  }
+
+  function bonusTaka(n) { return '৳' + Math.round(Number(n) || 0).toLocaleString('en-US'); }
+  function bonusNum(n) { return Math.round(Number(n) || 0).toLocaleString('en-US'); }
+  function bonusReducedMotion() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+
+  // Turns a view into the plain texts/states the box shows. Pure, so the box can skip updates when nothing changed.
+  function bonusBoxModel(v) {
+    const sealed = v.state === 'sealed', win = v.state === 'winning', L = sealed ? v.ifWin : v.now;
+    const m = { state: v.state, final: v.final, points: v.points };
+    m.pill = sealed ? 'Result is sealed'
+      : v.final ? (win ? 'You won' : v.state === 'tie' ? 'It was a tie' : 'You lost')
+      : (win ? 'You\'re winning' : v.state === 'tie' ? 'It\'s a tie' : 'You\'re behind');
+
+    // --- next reward + personal bar ---
+    const n = L.next;
+    m.chip = ''; m.chip2 = '';
+    if (v.final) {
+      m.nextLab = 'Month finished'; m.nextBig = L.reachedAt ? 'Reached ' + L.reachedAt : 'No milestone'; m.nextUnit = '';
+      m.barPct = n ? (v.points - n.from) / (n.at - n.from) : 1; m.barMode = 'still'; m.barInt = 1; m.barGoal = n ? String(n.at) : '';
+    } else if (n) {
+      m.nextLab = 'Next reward at ' + n.at + ' points';
+      m.nextBig = bonusNum(n.left); m.nextUnit = n.left === 1 ? 'point to go' : 'points to go';
+      m.chip = '+' + bonusTaka(n.add);
+      if (sealed) { m.chip = 'Win +' + bonusTaka(n.add); m.chip2 = 'If not +' + bonusTaka(v.ifNot.next.add); }
+      m.barPct = Math.max(0, Math.min(1, (v.points - n.from) / (n.at - n.from)));
+      m.barMode = v.points <= 0 ? 'spark' : 'push';
+      m.barInt = m.barPct >= 0.9 ? 3 : m.barPct >= 0.6 ? 2 : 1;
+      m.barGoal = String(n.at);
+    } else {
+      m.nextLab = 'All milestones done'; m.nextBig = 'MAX'; m.nextUnit = 'You unlocked every reward';
+      m.barPct = 1; m.barMode = 'max'; m.barInt = 1; m.barGoal = '';
+    }
+
+    // --- bonus so far ---
+    m.lockTwo = false;
+    if (sealed) {
+      m.lockLab = 'Win or lose'; m.lockNum = null; m.lockTwo = true;
+      m.lockText = bonusTaka(v.ifWin.total) + ' / ' + bonusTaka(v.ifNot.total);
+    } else {
+      m.lockLab = 'Your bonus'; m.lockNum = L.total;
+    }
+
+    // --- one short line: what the other result would pay ---
+    m.altLab = ''; m.altAmt = '';
+    if (sealed) m.altLab = 'Result hidden until the 16th';
+    else if (!v.final) { m.altLab = win ? 'If you lose' : 'If you win'; m.altAmt = bonusTaka((win ? v.ifNot : v.ifWin).total); }
+
+    // --- reward path: start node + 5 milestones ---
+    const nodes = [];
+    if (sealed) nodes.push({ at: 'Team win', amt: '+' + bonusTaka(BONUS_LADDERS.winning.flat), amt2: bonusTaka(0), st: 'mystery' });
+    else nodes.push({ at: 'Team win', amt: '+' + bonusTaka(BONUS_LADDERS.winning.flat), amt2: win ? '' : 'winners only', st: win ? 'done' : 'off' });
+    L.steps.forEach((s, i) => {
+      const isNext = !v.final && n && n.at === s.at;
+      nodes.push({ at: String(s.at), amt: '+' + bonusTaka(s.add), amt2: sealed ? '+' + bonusTaka(v.ifNot.steps[i].add) : '', st: s.reached ? 'done' : isNext ? 'next' : 'locked' });
+    });
+    m.nodes = nodes;
+    const p = Math.max(0, Math.min(800, v.points));
+    m.fill = p <= 400 ? (p / 400) * 0.2 : 0.2 + ((p - 400) / 400) * 0.8;
+
+    // --- quiet team comparison (never built while sealed) ---
+    m.vs = null;
+    if (!sealed && v.team && v.rival) {
+      const a = v.team.points, b = v.rival.points, gap = a - b, sum = a + b;
+      const top = Math.max(a, b) * 1.08 || 1;             // both bars share one scale, so their lengths compare honestly
+      const mine = a / top, rival = b / top, close = Math.max(a, b) > 0 ? Math.abs(gap) / Math.max(a, b) : 1;
+      const vs = { my: v.team.name, myPts: a, rival: v.rival.name, rivalPts: b, mine, rivalPct: rival, mark: !v.final && gap < 0 };
+      const pt = Math.abs(gap) === 1 ? ' point' : ' points';
+      vs.note = gap > 0 ? (v.final ? 'Won by ' : 'Ahead by ') + bonusNum(gap) + pt
+              : gap < 0 ? (v.final ? 'Lost by ' : 'Behind by ') + bonusNum(-gap) + pt
+              : (sum > 0 ? 'Level' : 'No points yet');
+      vs.mode = v.final ? 'still' : a > 0 ? 'push' : 'spark';
+      vs.int = v.final || sum === 0 ? 1 : close <= 0.1 ? 3 : close <= 0.25 ? 2 : 1;   // the closer the race, the harder the tip pushes
+      vs.tipW = v.final ? 0 : gap < 0 ? Math.min((rival - mine) * 0.6, 0.06) : Math.min((1 - mine) * 0.6, 0.05);
+      vs.clip = gap < 0 ? 'calc(' + ((1 - rival) * 100).toFixed(2) + '% + 3px)' : '0px';   // never reaches the opponent's mark
+      m.vs = vs;
+    }
+    return m;
+  }
+
+  // ---------- the box ----------
+  const BONUS_ICONS = {
+    trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>',
+    check: '<svg class="bb-i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12.5 10 17.5 19 7"/></svg>',
+    lock: '<svg class="bb-i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+    star: '<svg class="bb-i-star" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6L12 17.4l-5.9 3.3 1.3-6.6L2.5 9.5l6.6-.8z"/></svg>'
+  };
+  const BONUS_TIP_HTML = '<div class="bb-tipclip"><div class="bb-tip"><span class="bb-surge"></span><span class="bb-glow"></span><span class="bb-sp"></span><span class="bb-sp"></span><span class="bb-sp"></span></div></div>';
+  let _bonusSig = '', _bonusPrevState = '', _bonusIO = null;
+
+  function bonusBoxSkeleton() {
+    const node = () => `<div class="bb-node" data-st="locked"><div class="bb-dot">${BONUS_ICONS.check}${BONUS_ICONS.lock}${BONUS_ICONS.star}<span class="bb-q">?</span></div><div class="bb-at"></div><div class="bb-amt"></div><div class="bb-amt2"></div></div>`;
+    return `<div class="bb-sweep"></div>
+      <div class="bb-head">
+        <div class="bb-title">${BONUS_ICONS.trophy}<span>Bonus Race</span></div>
+        <span class="bb-pill" data-bb="pill"></span>
+      </div>
+      <div class="bb-hero">
+        <div class="bb-stat bb-s-pts"><div class="bb-lab">Your points</div><div class="bb-big" data-bb="points"></div></div>
+        <div class="bb-stat bb-s-next"><div class="bb-lab" data-bb="nextLab"></div>
+          <div class="bb-nextrow"><div class="bb-big"><span data-bb="nextBig"></span><small data-bb="nextUnit"></small></div><span class="bb-chip" data-bb="chip"></span><span class="bb-chip bb-chip2" data-bb="chip2"></span></div>
+          <div class="bb-bar" data-bar="me"><div class="bb-bar-bg"><i class="bb-fill"><u class="bb-flow"></u></i></div>${BONUS_TIP_HTML}<em class="bb-goal"></em></div>
+        </div>
+        <div class="bb-stat bb-s-lock"><div class="bb-lab" data-bb="lockLab"></div><div class="bb-big" data-bb="lock"></div></div>
+      </div>
+      <div class="bb-path"><div class="bb-track"><i></i></div>${node()}${node()}${node()}${node()}${node()}${node()}</div>
+      <div class="bb-legend"><span>if your team wins</span><span>if not</span></div>
+      <div class="bb-vs"></div>
+      <div class="bb-alt"><span data-bb="altLab"></span> <b data-bb="altAmt"></b></div>`;
+  }
+  // Set text only when it changed; a changed value slides in (never on the first paint).
+  function bonusSetText(el, text, animate) {
+    if (!el) return;
+    text = text == null ? '' : String(text);
+    if (el.textContent === text) return;
+    el.textContent = text;
+    if (animate && text) { el.classList.remove('bb-swap'); void el.offsetWidth; el.classList.add('bb-swap'); }
+  }
+  // Ladder amounts: the taka sign sits in its own tag so narrow phones can drop it to fit.
+  function bonusSetAmt(el, text, animate) {
+    if (!el) return;
+    text = text == null ? '' : String(text);
+    if ((el.dataset.v || '') === text) return;
+    el.dataset.v = text;
+    el.innerHTML = escapeHtml(text).replace('৳', '<i class="bb-tk">৳</i>');
+    if (animate && text) { el.classList.remove('bb-swap'); void el.offsetWidth; el.classList.add('bb-swap'); }
+  }
+  // Count a number from its old value to the new one.
+  function bonusTween(el, to, fmt, animate) {
+    if (!el) return;
+    const from = Number(el.dataset.num);
+    if (el._bbRaf) { cancelAnimationFrame(el._bbRaf); el._bbRaf = 0; }
+    el.dataset.num = String(to);
+    if (!animate || isNaN(from) || from === to || document.hidden || bonusReducedMotion()) { el.textContent = fmt(to); return; }
+    const t0 = performance.now(), dur = 800;
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = fmt(from + (to - from) * e);
+      el._bbRaf = k < 1 ? requestAnimationFrame(step) : 0;
+    };
+    el._bbRaf = requestAnimationFrame(step);
+  }
+  function bonusSetBar(bar, pct, mode, intensity, tipW, clipRight) {
+    if (!bar) return;
+    pct = Math.max(0, Math.min(1, pct));
+    const fill = bar.querySelector('.bb-fill'), tip = bar.querySelector('.bb-tip'), clip = bar.querySelector('.bb-tipclip');
+    const tf = 'scaleX(' + pct.toFixed(4) + ')';
+    if (fill.style.transform !== tf) fill.style.transform = tf;
+    const left = (pct * 100).toFixed(2) + '%', w = (Math.max(0, tipW) * 100).toFixed(2) + '%';
+    if (tip.style.left !== left) tip.style.left = left;
+    if (tip.style.width !== w) tip.style.width = w;
+    if (clipRight != null && clip.style.getPropertyValue('--bb-clip') !== clipRight) clip.style.setProperty('--bb-clip', clipRight);   // clips without resizing, so the tip's % stays true
+    if (bar.dataset.mode !== mode) bar.dataset.mode = mode;
+    if (bar.dataset.int !== String(intensity)) bar.dataset.int = String(intensity);
+  }
+
+  function renderBonusBox() {
+    const page = document.getElementById('page-crm');
+    if (!page) return;
+    let box = document.getElementById('bonusBox');
+    const v = isEditor() ? bonusViewFor(editorName(), activePeriodKey()) : null;
+    if (!v) { if (box && box.style.display !== 'none') box.style.display = 'none'; _bonusSig = ''; return; }
+    const m = bonusBoxModel(v);
+    const sig = JSON.stringify(m);
+    if (box && sig === _bonusSig && box.style.display !== 'none') return;   // nothing changed: leave the DOM alone
+    let first = false;
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'bonusBox';
+      box.innerHTML = bonusBoxSkeleton();
+      const anchor = page.querySelector('.toolbar') || page.firstChild;
+      page.insertBefore(box, anchor);
+      box.classList.add('bb-enter');
+      first = true;
+      // pause the little bar animations when the box is off screen or the tab is hidden
+      try {
+        _bonusIO = new IntersectionObserver(es => { box._bbOff = !es[es.length - 1].isIntersecting; bonusSyncPause(); });
+        _bonusIO.observe(box);
+      } catch (e) {}
+      document.addEventListener('visibilitychange', bonusSyncPause);
+      // one-shot animation classes are removed when they finish, so hiding/showing the box never replays them
+      box.addEventListener('animationend', e => {
+        const n = e.animationName, t = e.target;
+        if (n === 'bbEnter') t.classList.remove('bb-enter');
+        else if (n === 'bbSweep') box.classList.remove('bb-flip');
+        else if (n === 'bbSwap') t.classList.remove('bb-swap');
+        else if (n === 'bbPop') { const nd = t.closest('.bb-node'); if (nd) nd.classList.remove('bb-pop'); }
+      });
+    }
+    const wasHidden = box.style.display === 'none';
+    if (wasHidden) box.style.display = '';
+    const anim = !first && !wasHidden;
+    const q = k => box.querySelector('[data-bb="' + k + '"]');
+
+    if (box.dataset.state !== m.state) box.dataset.state = m.state;
+    const live = m.final ? '0' : '1';
+    if (box.dataset.live !== live) box.dataset.live = live;
+    if (anim && _bonusPrevState && _bonusPrevState !== m.state) { box.classList.remove('bb-flip'); void box.offsetWidth; box.classList.add('bb-flip'); }
+    _bonusPrevState = m.state;
+
+    bonusSetText(q('pill'), m.pill, anim);
+    bonusTween(q('points'), m.points, bonusNum, anim);
+    bonusSetText(q('nextLab'), m.nextLab);
+    bonusSetText(q('nextBig'), m.nextBig, anim);
+    bonusSetText(q('nextUnit'), m.nextUnit);
+    bonusSetText(q('chip'), m.chip, anim);
+    bonusSetText(q('chip2'), m.chip2, anim);
+    bonusSetBar(box.querySelector('[data-bar="me"]'), m.barPct, m.barMode, m.barInt, Math.min((1 - m.barPct) * 0.6, 0.07), null);
+    const goal = box.querySelector('.bb-goal'); if (goal) goal.style.display = m.barMode === 'max' ? 'none' : '';
+
+    bonusSetText(q('lockLab'), m.lockLab);
+    const lock = q('lock');
+    lock.classList.toggle('bb-two', !!m.lockTwo);
+    if (m.lockNum == null) { if (lock._bbRaf) cancelAnimationFrame(lock._bbRaf); delete lock.dataset.num; bonusSetText(lock, m.lockText, anim); }
+    else bonusTween(lock, m.lockNum, bonusTaka, anim);
+
+    const nodes = box.querySelectorAll('.bb-node');
+    m.nodes.forEach((n, i) => {
+      const el = nodes[i]; if (!el) return;
+      const was = el.dataset.st;
+      if (was !== n.st) {
+        el.dataset.st = n.st;
+        el.classList.remove('bb-pop');
+        if (anim && n.st === 'done') { void el.offsetWidth; el.classList.add('bb-pop'); }
+      }
+      bonusSetText(el.querySelector('.bb-at'), n.at);
+      bonusSetAmt(el.querySelector('.bb-amt'), n.amt, anim);
+      bonusSetAmt(el.querySelector('.bb-amt2'), n.amt2, anim);
+    });
+    const tr = box.querySelector('.bb-track i'), tf = 'scaleX(' + m.fill.toFixed(4) + ')';
+    if (tr.style.transform !== tf) tr.style.transform = tf;
+
+    const vsEl = box.querySelector('.bb-vs');
+    if (!m.vs) { if (vsEl.firstChild) vsEl.innerHTML = ''; }
+    else {
+      if (!vsEl.firstChild) {
+        vsEl.innerHTML = `<div class="bb-vsnote" data-bb="vsNote"></div>
+          <div class="bb-race">
+            <span class="bb-vs-t bb-me" data-bb="vsMy"></span>
+            <div class="bb-bar bb-team" data-bar="team"><div class="bb-bar-bg"><i class="bb-fill"><u class="bb-flow"></u></i></div>${BONUS_TIP_HTML}<em class="bb-mark"></em></div>
+            <b class="bb-vs-p bb-me" data-bb="vsMyPts"></b>
+            <span class="bb-vs-t" data-bb="vsRival"></span>
+            <div class="bb-bar bb-team bb-rival"><div class="bb-bar-bg"><i class="bb-fill"></i></div></div>
+            <b class="bb-vs-p" data-bb="vsRivalPts"></b>
+          </div>`;
+      }
+      bonusSetText(q('vsMy'), m.vs.my);
+      bonusTween(q('vsMyPts'), m.vs.myPts, bonusNum, anim);
+      bonusSetText(q('vsRival'), m.vs.rival);
+      bonusTween(q('vsRivalPts'), m.vs.rivalPts, bonusNum, anim);
+      bonusSetText(q('vsNote'), m.vs.note, anim);
+      bonusSetBar(vsEl.querySelector('[data-bar="team"]'), m.vs.mine, m.vs.mode, m.vs.int, m.vs.tipW, m.vs.clip);
+      const rf = vsEl.querySelector('.bb-rival .bb-fill'), rt = 'scaleX(' + m.vs.rivalPct.toFixed(4) + ')';
+      if (rf.style.transform !== rt) rf.style.transform = rt;
+      const mk = vsEl.querySelector('.bb-mark'), ml = (m.vs.rivalPct * 100).toFixed(2) + '%';
+      if (mk.style.left !== ml) mk.style.left = ml;
+      if (mk.hidden !== !m.vs.mark) mk.hidden = !m.vs.mark;
+    }
+
+    bonusSetText(q('altLab'), m.altLab);
+    bonusSetText(q('altAmt'), m.altAmt, anim);
+    _bonusSig = sig;
+  }
+  function bonusSyncPause() {
+    const box = document.getElementById('bonusBox'); if (!box) return;
+    box.classList.toggle('bb-paused', !!(document.hidden || box._bbOff));
+  }
+
+  // ---------- sound: real clips from /sounds, loaded only when needed; the synthesized airhorn is the backup ----------
+  const BONUS_VOLUME = 0.6;     // master level after the limiter (peak stays under about 0.55 of full scale)
+  let _bonusAC = null, _bonusDistCurve = null, _bonusLimitCurve = null;
+  function bonusAudioSupported() { return !!(window.AudioContext || window.webkitAudioContext); }
+  function bonusAudioCtx(create) {
+    if (!_bonusAC && create && bonusAudioSupported()) { try { _bonusAC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { _bonusAC = null; } }
+    return _bonusAC;
+  }
+  function bonusAudioReady() { return !!(_bonusAC && _bonusAC.state === 'running'); }
+  // Browsers only allow sound after the person has clicked/tapped/typed: unlock one shared context on the first gesture.
+  function _bonusUnlockAudio() {
+    if (session && !isEditor()) return;          // admins and clients never get celebrations
+    const c = bonusAudioCtx(true);
+    if (c && c.state !== 'running') { try { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  }
+  ['pointerdown', 'keydown', 'touchend'].forEach(ev => document.addEventListener(ev, _bonusUnlockAudio, { capture: true, passive: true }));
+
+  const BONUS_SOUND_FILES = { 400: 'sounds/400.mp3', 500: 'sounds/500.mp3', 600: 'sounds/600.mp3', 700: 'sounds/700.mp3', 800: 'sounds/800.mp3', lose: 'sounds/lose.mp3' };
+  const _bonusClipRaw = {}, _bonusClips = {};
+  function bonusFetchClip(key) {
+    if (!_bonusClipRaw[key]) {
+      _bonusClipRaw[key] = fetch(BONUS_SOUND_FILES[key]).then(res => { if (!res.ok) throw new Error('sound ' + res.status); return res.arrayBuffer(); });
+      _bonusClipRaw[key].catch(() => { delete _bonusClipRaw[key]; });
+    }
+    return _bonusClipRaw[key];
+  }
+  // Gets a clip ready to play. Resolves to null (never throws) if it cannot load in time.
+  async function bonusLoadClip(key, maxWait) {
+    if (_bonusClips[key]) return _bonusClips[key];
+    const load = (async () => {
+      const ac = bonusAudioCtx(true); if (!ac) return null;
+      const raw = await bonusFetchClip(key);
+      const buf = await new Promise((ok, no) => { const p = ac.decodeAudioData(raw.slice(0), ok, no); if (p && p.catch) p.catch(no); });
+      return (_bonusClips[key] = buf);
+    })().catch(() => null);
+    return Promise.race([load, new Promise(ok => setTimeout(() => ok(null), maxWait || 4000))]);
+  }
+  // Plays a loaded clip at full level.
+  function bonusPlayClip(buf) {
+    const src = _bonusAC.createBufferSource(); src.buffer = buf; src.connect(_bonusAC.destination); src.start();
+    return { duration: buf.duration, stop() { try { src.stop(); } catch (e) {} try { src.disconnect(); } catch (e) {} } };
+  }
+
+  // Builds the whole sound for one milestone into `ctx` (a live AudioContext or an OfflineAudioContext), starting at t0.
+  // The meme "winning" airhorn (pa-pa-pa-pa-paaa) plus impact / riser / fanfare layers on the bigger milestones.
+  function bonusBuildSound(ctx, milestone, t0) {
+    const srcs = [], nodes = [];
+    const mk = n => { nodes.push(n); return n; };
+    const out = mk(ctx.createGain()); out.gain.value = BONUS_VOLUME;
+    const limiter = mk(ctx.createWaveShaper());      // hard ceiling: output can never pass ±0.89
+    if (!_bonusLimitCurve) { _bonusLimitCurve = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1; _bonusLimitCurve[i] = Math.tanh(x * 1.6) / Math.tanh(1.6) * 0.89; } }
+    limiter.curve = _bonusLimitCurve;
+    const comp = mk(ctx.createDynamicsCompressor());
+    comp.threshold.value = -20; comp.knee.value = 8; comp.ratio.value = 12; comp.attack.value = 0.003; comp.release.value = 0.14;
+    const bus = mk(ctx.createGain()); bus.gain.value = 0.42;
+    bus.connect(comp); comp.connect(limiter); limiter.connect(out); out.connect(ctx.destination);
+    if (!_bonusDistCurve) { _bonusDistCurve = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = i / 512 - 1; _bonusDistCurve[i] = Math.tanh(x * 3.2); } }
+    let noiseBuf = null;
+    const noise = () => {
+      if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 1.5), ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+      const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; srcs.push(s); return s;
+    };
+    const osc = (type, f, detune) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; if (detune) o.detune.value = detune; srcs.push(o); return o; };
+
+    // one airhorn honk: detuned saw/square stack, quick upward pitch bend, drive + band-pass
+    function honk(t, dur, f, g, droop) {
+      t += t0;
+      const pre = mk(ctx.createGain()); pre.gain.value = 0.55;
+      const sh = mk(ctx.createWaveShaper()); sh.curve = _bonusDistCurve;
+      const hp = mk(ctx.createBiquadFilter()); hp.type = 'highpass'; hp.frequency.value = 260;
+      const bp = mk(ctx.createBiquadFilter()); bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 0.7;
+      const vg = mk(ctx.createGain());
+      vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(g, t + 0.008);
+      vg.gain.setValueAtTime(g, Math.max(t + 0.01, t + dur - 0.035)); vg.gain.linearRampToValueAtTime(0, t + dur);
+      pre.connect(sh); sh.connect(hp); hp.connect(vg); sh.connect(bp); bp.connect(vg); vg.connect(bus);
+      [[1, -14, 'sawtooth', 0.5], [1, 11, 'sawtooth', 0.5], [1.26, -6, 'square', 0.26], [1.5, 7, 'sawtooth', 0.24], [0.5, 0, 'square', 0.2]].forEach(v => {
+        const o = osc(v[2], f * v[0], v[1]); const og = mk(ctx.createGain()); og.gain.value = v[3];
+        const ff = f * v[0];
+        o.frequency.setValueAtTime(ff * 0.93, t); o.frequency.exponentialRampToValueAtTime(ff, t + 0.035);
+        if (droop) { o.frequency.setValueAtTime(ff, t + dur * 0.35); o.frequency.exponentialRampToValueAtTime(ff * droop, t + dur); }
+        o.connect(og); og.connect(pre); o.start(t); o.stop(t + dur + 0.02);
+      });
+    }
+    // pa-pa-pa-pa-paaa: n short stutters then one long honk. Returns when it ends.
+    function burst(t, f, g, n, longDur) {
+      for (let i = 0; i < n; i++) honk(t + i * 0.125, 0.085, f, g);
+      honk(t + n * 0.125, longDur, f, g, 0.97);
+      return t + n * 0.125 + longDur;
+    }
+    function impact(t, g) {
+      t += t0;
+      const o = osc('sine', 150); const og = mk(ctx.createGain());
+      o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(36, t + 0.5);
+      og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(g * 1.3, t + 0.006); og.gain.exponentialRampToValueAtTime(0.001, t + 0.8);
+      o.connect(og); og.connect(bus); o.start(t); o.stop(t + 0.85);
+      const n = noise(); const lp = mk(ctx.createBiquadFilter()); lp.type = 'lowpass'; const ng = mk(ctx.createGain());
+      lp.frequency.setValueAtTime(2400, t); lp.frequency.exponentialRampToValueAtTime(180, t + 0.4);
+      ng.gain.setValueAtTime(g * 0.8, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+      n.connect(lp); lp.connect(ng); ng.connect(bus); n.start(t); n.stop(t + 0.5);
+    }
+    function riser(t, dur, g) {
+      t += t0;
+      const n = noise(); const bp = mk(ctx.createBiquadFilter()); bp.type = 'bandpass'; bp.Q.value = 2.2; const ng = mk(ctx.createGain());
+      bp.frequency.setValueAtTime(260, t); bp.frequency.exponentialRampToValueAtTime(7000, t + dur);
+      ng.gain.setValueAtTime(0.0001, t); ng.gain.exponentialRampToValueAtTime(g, t + dur); ng.gain.linearRampToValueAtTime(0, t + dur + 0.03);
+      n.connect(bp); bp.connect(ng); ng.connect(bus); n.start(t); n.stop(t + dur + 0.05);
+      const o = osc('sawtooth', 90); const lp = mk(ctx.createBiquadFilter()); lp.type = 'lowpass'; lp.frequency.value = 1800; const og = mk(ctx.createGain());
+      o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(720, t + dur);
+      og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(g * 0.5, t + dur); og.gain.linearRampToValueAtTime(0, t + dur + 0.03);
+      o.connect(lp); lp.connect(og); og.connect(bus); o.start(t); o.stop(t + dur + 0.05);
+    }
+    function brass(t, dur, freqs, g) {
+      t += t0;
+      const lp = mk(ctx.createBiquadFilter()); lp.type = 'lowpass'; lp.Q.value = 1;
+      lp.frequency.setValueAtTime(500, t); lp.frequency.exponentialRampToValueAtTime(2800, t + 0.07); lp.frequency.exponentialRampToValueAtTime(1500, t + dur);
+      const vg = mk(ctx.createGain());
+      vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(g, t + 0.03); vg.gain.setValueAtTime(g * 0.85, Math.max(t + 0.04, t + dur - 0.12)); vg.gain.linearRampToValueAtTime(0, t + dur);
+      lp.connect(vg); vg.connect(bus);
+      freqs.forEach(f => [-8, 8].forEach(d => { const o = osc('sawtooth', f, d); const og = mk(ctx.createGain()); og.gain.value = 0.5 / freqs.length; o.connect(og); og.connect(lp); o.start(t); o.stop(t + dur + 0.02); }));
+    }
+    function sparkle(t, f, g) {
+      t += t0;
+      const o = osc('triangle', f); const og = mk(ctx.createGain());
+      og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(g, t + 0.005); og.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+      o.connect(og); og.connect(bus); o.start(t); o.stop(t + 0.42);
+    }
+    function boing(t, g) {
+      t += t0;
+      const o = osc('sine', 200); const og = mk(ctx.createGain());
+      o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(620, t + 0.12); o.frequency.exponentialRampToValueAtTime(240, t + 0.45);
+      og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(g, t + 0.01); og.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+      o.connect(og); og.connect(bus); o.start(t); o.stop(t + 0.52);
+    }
+
+    const F = 466.16, Bb = 233.08;                 // honk pitch, fanfare root
+    const maj = (r, m) => [r * m, r * m * 1.26, r * m * 1.498];
+    let end = 1;
+    if (milestone <= 400) {                         // short and goofy: wonky stutter, a honk that runs out of air, a boing
+      honk(0.10, 0.085, F, 0.8); honk(0.235, 0.085, F * 1.07, 0.8); honk(0.37, 0.085, F * 0.93, 0.8);
+      honk(0.52, 0.7, F, 0.8, 0.62);
+      boing(1.3, 0.5);
+      end = 1.85;
+    } else if (milestone <= 500) {                  // the full classic burst
+      impact(0.15, 0.4);
+      end = burst(0.15, F, 0.85, 4, 0.9);
+      sparkle(end - 0.05, 1568, 0.2); sparkle(end + 0.07, 1976, 0.2); sparkle(end + 0.19, 2637, 0.2);
+      end += 0.65;
+    } else if (milestone <= 600) {                  // impact + two bursts, the second one higher, brass under the long honks
+      impact(0.25, 0.9);
+      let e = burst(0.3, F, 0.85, 4, 0.8);
+      brass(0.8, 0.8, maj(Bb, 1), 0.4);
+      impact(e + 0.15, 0.6);
+      e = burst(e + 0.18, F * 1.335, 0.85, 4, 1.05);
+      brass(e - 1.05, 1.05, maj(Bb, 1.335), 0.45);
+      end = e + 0.3;
+    } else if (milestone <= 700) {                  // riser, slam, fanfare, then the horns
+      riser(0, 0.9, 0.5);
+      impact(0.9, 1);
+      brass(0.95, 0.32, maj(Bb, 1), 0.6); brass(1.3, 0.32, maj(Bb, 1.26), 0.6); brass(1.65, 1.15, maj(Bb, 1.498), 0.65);
+      let e = burst(2.9, F, 0.85, 4, 0.95);
+      impact(e + 0.12, 0.8);
+      e = burst(e + 0.15, F * 1.335, 0.9, 4, 1.35);
+      brass(e - 1.35, 1.35, maj(Bb, 2), 0.45);
+      end = e + 0.3;
+    } else {                                        // everything, twice, with a finale
+      riser(0, 1.4, 0.6);
+      impact(1.4, 1.1);
+      let e = burst(1.45, F, 0.9, 4, 0.9);
+      brass(e + 0.05, 0.28, maj(Bb, 1), 0.6); brass(e + 0.35, 0.28, maj(Bb, 1.26), 0.6); brass(e + 0.65, 0.28, maj(Bb, 1.498), 0.6); brass(e + 0.95, 1.2, maj(Bb, 2), 0.7);
+      [1568, 1976, 2349, 3136, 2349, 3136, 3951].forEach((f, i) => sparkle(e + 1.0 + i * 0.13, f, 0.16));
+      riser(4.4, 0.8, 0.45);
+      impact(5.2, 1.2);                             // lines up with the second wave on screen
+      for (let i = 0; i < 6; i++) { honk(5.25 + i * 0.125, 0.085, F * 1.335, 0.9); }
+      honk(6.0, 1.7, F * 1.335, 0.75, 0.97); honk(6.0, 1.7, F * 2, 0.5, 0.97);
+      brass(6.0, 1.7, maj(Bb, 2.67), 0.4);
+      [3136, 3951, 4699, 6272].forEach((f, i) => sparkle(7.5 + i * 0.1, f, 0.14));
+      end = 8.3;
+    }
+
+    let stopped = false;
+    function cleanup() {
+      srcs.forEach(s => { try { s.stop(); } catch (e) {} try { s.disconnect(); } catch (e) {} });
+      nodes.forEach(n => { try { n.disconnect(); } catch (e) {} });
+      srcs.length = 0; nodes.length = 0;
+    }
+    return {
+      duration: end,
+      stop() {            // silence at once, then free every node
+        if (stopped) return; stopped = true;
+        try { out.gain.cancelScheduledValues(ctx.currentTime); out.gain.setValueAtTime(out.gain.value, ctx.currentTime); out.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.03); } catch (e) {}
+        setTimeout(cleanup, 80);
+      },
+      cleanup() { if (!stopped) { stopped = true; cleanup(); } }
+    };
+  }
+  // Test helper: renders a milestone's sound offline and measures it (no speakers needed).
+  async function bonusMeasureSound(milestone) {
+    const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext, sr = 44100;
+    const probe = new OC(1, sr, sr), dur = bonusBuildSound(probe, milestone, 0).duration;
+    const ctx = new OC(2, Math.ceil(sr * (dur + 1)), sr);
+    bonusBuildSound(ctx, milestone, 0);
+    const buf = await ctx.startRendering();
+    let peak = 0, sum = 0, last = 0; const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; sum += a * a; if (a > 0.003) last = i; }
+    return { milestone, scripted: +dur.toFixed(2), audibleUntil: +(last / sr).toFixed(2), peak: +peak.toFixed(3), rms: +Math.sqrt(sum / d.length).toFixed(4) };
+  }
+
+  // ---------- full-screen celebrations ----------
+  const BONUS_CELEB = {
+    400: { dur: 5600,  hit: 0.1,  kicker: 'WOW!!! GOOD JOB!!!',  title: 'You did a thing! Very nice!!', emblem: '<span>🎉</span><span>🕺</span><span>🎉</span>' },
+    500: { dur: 6200,  hit: 0.15, kicker: 'Level up',            title: 'Half a thousand. Great work.', emblem: '<span class="bc-coin"><i>৳</i></span>' },
+    600: { dur: 7200,  hit: 0.25, kicker: 'Power surge',         title: 'You are on fire.',            emblem: '<span>⚡</span>' },
+    700: { dur: 9000,  hit: 0.9,  kicker: 'Elite editor',        title: 'Almost nobody gets this far.', emblem: '<span>👑</span>' },
+    800: { dur: 11500, hit: 1.4,  kicker: 'Legendary',           title: 'The top of the ladder. You are a legend.', emblem: '<span>🏆</span><span class="bc-orbit"><b>✦</b><b>✦</b><b>✦</b></span>' }
+  };
+  let _bonusCeleb = null;
+
+  // Preview / play a celebration. milestone: 400..800.
+  // opts: { name, isWinning (default true), sealed, from (milestone already celebrated before), gained, total,
+  //         gainedIfNot, totalIfNot, mute, reduced (force calm version) }
+  function playMilestoneCelebration(milestone, opts) {
+    opts = opts || {};
+    milestone = Number(milestone);
+    if (!BONUS_MILESTONES.includes(milestone)) milestone = 400;
+    bonusStopCelebration(true);
+    const cfg = BONUS_CELEB[milestone];
+    const isWin = opts.isWinning !== false, sealed = !!opts.sealed;
+    const from = opts.from != null ? Number(opts.from) : (BONUS_MILESTONES[BONUS_MILESTONES.indexOf(milestone) - 1] || 0);
+    const gained = opts.gained != null ? opts.gained : bonusGainBetween(from, milestone, sealed ? true : isWin);
+    const total = opts.total != null ? opts.total : bonusFor(milestone, sealed ? true : isWin).total;
+    const gainedNot = opts.gainedIfNot != null ? opts.gainedIfNot : bonusGainBetween(from, milestone, false);
+    const totalNot = opts.totalIfNot != null ? opts.totalIfNot : bonusFor(milestone, false).total;
+    const name = opts.name != null ? opts.name : ((typeof editorName === 'function' && editorName()) || 'You');
+    const calm = opts.reduced != null ? !!opts.reduced : bonusReducedMotion();
+    const isMax = milestone === 800;
+
+    let money;
+    if (sealed) {
+      money = `<div class="bc-two"><div><div class="l">If your team wins</div><div class="a">+${bonusTaka(gained)}</div><div class="t">total ${bonusTaka(total)}</div></div>
+        <div><div class="l">If not</div><div class="a">+${bonusTaka(gainedNot)}</div><div class="t">total ${bonusTaka(totalNot)}</div></div></div>
+        <div class="bc-fine">The winning team is a secret until the 16th.</div>`;
+    } else {
+      money = `<div class="bc-amt"><span class="bc-amt-n" data-to="${gained}">+${bonusTaka(calm ? gained : 0)}</span><small>bonus unlocked</small></div>
+        <div class="bc-total">Your bonus so far: <b>${bonusTaka(total)}</b></div>
+        ${isMax ? `<div class="bc-max">${isWin ? 'MAX BONUS' : 'LADDER COMPLETE'}</div>` : ''}
+        <div class="bc-fine">${isWin ? 'Winning-team amount. It becomes final if your team is still ahead when the month ends.' : 'This bonus is safe. Take the lead and it gets even bigger.'}</div>`;
+    }
+    let extra = '';
+    if (milestone === 400) {
+      const strip = '★ CONGRATULATIONS ★ SO PROUD ★ 400 POINTS ★ AMAZING ★ BEST EDITOR ★ WOW ★ ';
+      extra = `<div class="bc-marq t"><span>${strip}${strip}</span><span>${strip}${strip}</span></div><div class="bc-marq b"><span>${strip}${strip}</span><span>${strip}${strip}</span></div>
+        <div class="bc-clip c1">👍</div><div class="bc-clip c2">🥳</div><div class="bc-clip c3">🐔</div><div class="bc-clip c4">💯</div>`;
+    } else if (milestone === 700) {
+      extra = '<div class="bc-streak"></div><div class="bc-bars"><i></i><i></i></div>';
+    } else if (milestone === 800) {
+      extra = '<div class="bc-pre">Something big is coming</div>';
+    }
+    const el = document.createElement('div');
+    el.id = 'bonusCelebration';
+    el.className = 'bc-m' + milestone + (calm ? ' bc-calm' : '');
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', milestone + ' points milestone reached');
+    el.innerHTML = `<div class="bc-bg"></div>${milestone === 800 ? '<div class="bc-aurora"><i></i><i></i><i></i></div><div class="bc-rays r2"></div>' : ''}<div class="bc-rays"></div>
+      <canvas class="bc-canvas"></canvas><div class="bc-flash"></div>${extra}
+      <div class="bc-stage"><div class="bc-card">
+        <div class="bc-emblem">${cfg.emblem}</div>
+        <div class="bc-kicker">${cfg.kicker}</div>
+        <div class="bc-num">${milestone}<small>POINTS</small></div>
+        <div class="bc-title">${cfg.title}</div>
+        <div class="bc-name">${escapeHtml(name)}</div>
+        ${money}
+      </div></div>
+      <div class="bc-hint">Tap anywhere to close</div>`;
+    document.body.appendChild(el);
+
+    const C = _bonusCeleb = { el, milestone, timers: [], raf: 0, sound: null, t0: performance.now(), done: false };
+    const dismiss = () => { if (performance.now() - C.t0 > 500) bonusStopCelebration(false); };
+    C.onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); bonusStopCelebration(false); } };
+    el.addEventListener('click', dismiss);
+    document.addEventListener('keydown', C.onKey, true);
+    C.timers.push(setTimeout(() => el.classList.add('bc-in'), 20));
+    C.timers.push(setTimeout(() => bonusStopCelebration(false), calm ? Math.min(cfg.dur, 6500) : cfg.dur));
+
+    // sound: always on; needs an unlocked audio context
+    if (!opts.mute) {
+      const startSound = () => { if (_bonusCeleb !== C || C.done || C.sound) return; try { C.sound = _bonusClips[milestone] ? bonusPlayClip(_bonusClips[milestone]) : bonusBuildSound(_bonusAC, milestone, _bonusAC.currentTime + 0.03); } catch (e) { C.sound = null; } };
+      const ac = bonusAudioCtx(false);
+      if (ac && ac.state === 'running') startSound();
+      else if (ac) { try { ac.resume().then(() => { if (performance.now() - C.t0 < 500) startSound(); }).catch(() => {}); } catch (e) {} }
+    }
+    if (!calm) bonusRunParticles(C, cfg, gained, sealed);
+    return { stop: () => bonusStopCelebration(false) };
+  }
+
+  function bonusStopCelebration(immediate) {
+    const C = _bonusCeleb;
+    if (!C || C.done) return;
+    C.done = true; _bonusCeleb = null;
+    C.timers.forEach(clearTimeout); C.timers.length = 0;
+    if (C.raf) cancelAnimationFrame(C.raf); C.raf = 0;
+    if (C.onResize) window.removeEventListener('resize', C.onResize);
+    document.removeEventListener('keydown', C.onKey, true);
+    if (C.sound) { C.sound.stop(); C.sound = null; }
+    C.parts = null; C.events = null;
+    const el = C.el;
+    if (immediate) { el.remove(); return; }
+    el.classList.remove('bc-in'); el.classList.add('bc-out');
+    el.style.pointerEvents = 'none';
+    setTimeout(() => el.remove(), 380);
+  }
+
+  // One canvas + one rAF loop per celebration. Everything is timed off the same clock and removed at the end.
+  function bonusRunParticles(C, cfg, gained, sealed) {
+    const cv = C.el.querySelector('.bc-canvas'), g = cv.getContext('2d');
+    const amtEl = C.el.querySelector('.bc-amt-n');
+    let W = 0, H = 0, dpr = 1;
+    const size = () => { dpr = Math.min(window.devicePixelRatio || 1, 1.5); W = window.innerWidth; H = window.innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    size(); C.onResize = size; window.addEventListener('resize', size);
+    const k = Math.max(0.45, Math.min(1, (W * H) / (1280 * 760)));     // fewer particles on small screens
+    const MAX = Math.round(430 * k);
+    const P = C.parts = [], EV = C.events = [];
+    const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[(Math.random() * a.length) | 0];
+    const add = p => { if (P.length < MAX) P.push(p); };
+    const at = (t, fn) => EV.push({ t, fn });
+    const every = (from, to, step, fn) => { for (let t = from; t < to; t += step) at(t, fn); };
+    const M = C.milestone, hit = cfg.hit, cx = () => W / 2, cy = () => H / 2;
+
+    const confetti = (n, x, y, ang, spread, sp, cols) => { for (let i = 0; i < n * k; i++) { const a = ang + rnd(-spread, spread), v = sp * rnd(0.45, 1); add({ k: 'c', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 620, dr: 0.985, w: rnd(6, 12), h: rnd(4, 7), r: rnd(0, 6), vr: rnd(-9, 9), c: pick(cols), life: 0, max: rnd(2.6, 4.2) }); } };
+    const drizzle = (n, cols) => { for (let i = 0; i < n * k; i++) add({ k: 'c', x: rnd(0, W), y: -20, vx: rnd(-40, 40), vy: rnd(90, 220), g: 120, dr: 0.995, w: rnd(6, 11), h: rnd(4, 7), r: rnd(0, 6), vr: rnd(-7, 7), c: pick(cols), life: 0, max: rnd(3, 5) }); };
+    const emoji = (n, list) => { for (let i = 0; i < n; i++) add({ k: 'e', x: rnd(0, W), y: -40, vx: rnd(-30, 30), vy: rnd(140, 300), g: 60, dr: 1, s: rnd(26, 46), r: rnd(-0.6, 0.6), vr: rnd(-3, 3), ch: pick(list), life: 0, max: rnd(3, 4.5) }); };
+    const sparks = (n, x, y, sp, cols, grav, life) => { for (let i = 0; i < n * k; i++) { const a = rnd(0, 6.283), v = sp * rnd(0.25, 1); add({ k: 's', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: grav == null ? 260 : grav, dr: 0.965, w: rnd(1.8, 3.4), c: pick(cols), life: 0, max: (life || 1.4) * rnd(0.6, 1) }); } };
+    const ring = (x, y, c, maxR, life, w) => add({ k: 'r', x, y, c, R: maxR, w: w || 5, life: 0, max: life });
+    const firework = cols => { const x = rnd(W * 0.12, W * 0.88), y = rnd(H * 0.1, H * 0.5); sparks(54, x, y, rnd(300, 460), cols, 190, 1.7); ring(x, y, '#ffffff', 70, 0.45, 2); };
+    const fountain = (x, dir, cols) => { for (let i = 0; i < 5 * k; i++) { const a = -Math.PI / 2 + dir * rnd(0.15, 0.6), v = rnd(420, 780); add({ k: 's', x, y: H + 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 700, dr: 0.99, w: rnd(1.5, 3), c: pick(cols), life: 0, max: rnd(0.9, 1.5) }); } };
+    const ember = () => add({ k: 'd', x: rnd(0, W), y: H + 10, vx: rnd(-18, 18), vy: rnd(-150, -60), g: -8, dr: 1, w: rnd(1.2, 3.2), c: pick(['#fbbf24', '#f97316', '#fde68a', '#ef4444']), life: 0, max: rnd(2.2, 4.2), wob: rnd(0, 6) });
+    const bolt = () => { const x0 = rnd(W * 0.05, W * 0.95), pts = [[x0, -10]]; let x = x0, y = -10; const yEnd = rnd(H * 0.45, H * 0.95); while (y < yEnd) { y += rnd(24, 60); x += rnd(-46, 46); pts.push([x, y]); } add({ k: 'b', pts, life: 0, max: 0.22, c: pick(['#e0f2fe', '#7dd3fc', '#a5b4fc']) }); };
+    const star = fast => add({ k: 'w', a: rnd(0, 6.283), d: rnd(4, Math.max(W, H) * (fast ? 0.12 : 0.6)), v: rnd(0.5, 1.4), c: pick(['#ffffff', '#c4b5fd', '#fde68a', '#a5f3fc']), life: 0, max: 99 });
+    const rain = cols => add({ k: 'n', x: rnd(0, W), y: -30, vy: rnd(420, 760), len: rnd(10, 26), c: pick(cols), life: 0, max: 3 });
+
+    const GARISH = ['#ff3ea5', '#00e5ff', '#ffe600', '#7cff00', '#ff7a00', '#a855f7'];
+    const EMER = ['#34d399', '#6ee7b7', '#fbbf24', '#fde68a', '#ffffff', '#10b981'];
+    const ELEC = ['#7dd3fc', '#38bdf8', '#e0f2fe', '#818cf8', '#ffffff'];
+    const GOLD = ['#fde68a', '#fbbf24', '#f59e0b', '#ffffff', '#f87171'];
+    const PRISM = ['#fde047', '#f472b6', '#67e8f9', '#a78bfa', '#ffffff', '#86efac', '#fb923c'];
+
+    if (M === 400) {
+      at(hit, () => { confetti(40, 0, H, -1.0, 0.45, 1050, GARISH); confetti(40, W, H, -2.14, 0.45, 1050, GARISH); });
+      every(hit, 3.6, 0.16, () => emoji(Math.ceil(2 * k), ['🎈', '🥳', '💸', '👏', '🍗', '🐐', '🎊', '😎', '🌈']));
+      every(0.4, 3.8, 0.3, () => drizzle(7, GARISH));
+      at(1.5, () => { confetti(30, 0, H, -1.0, 0.5, 950, GARISH); confetti(30, W, H, -2.14, 0.5, 950, GARISH); });
+    } else if (M === 500) {
+      at(hit, () => { confetti(70, 0, H, -1.05, 0.4, 1250, EMER); confetti(70, W, H, -2.09, 0.4, 1250, EMER); ring(cx(), cy(), '#fbbf24', Math.max(W, H) * 0.5, 0.9, 4); });
+      at(hit + 0.75, () => { confetti(40, 0, H, -1.15, 0.4, 1050, EMER); confetti(40, W, H, -1.99, 0.4, 1050, EMER); });
+      every(1.2, 4.2, 0.22, () => drizzle(5, EMER));
+    } else if (M === 600) {
+      at(hit, () => { sparks(120, cx(), cy(), 900, ELEC, 120, 1.3); ring(cx(), cy(), '#e0f2fe', Math.max(W, H) * 0.75, 0.7, 8); });
+      at(hit + 0.12, () => ring(cx(), cy(), '#38bdf8', Math.max(W, H) * 0.7, 0.9, 5));
+      at(hit + 0.26, () => ring(cx(), cy(), '#818cf8', Math.max(W, H) * 0.65, 1.1, 3));
+      [0, 0.1, 0.35, 0.9, 1.5, 1.62, 2.4, 3.1, 3.2, 4.0, 4.8].forEach(t => at(hit + t, bolt));
+      every(hit + 0.4, 5.4, 0.07, () => { fountain(W * 0.06, 1, ELEC); fountain(W * 0.94, -1, ELEC); });
+      at(hit + 2.6, () => { sparks(70, cx(), cy(), 700, ELEC, 120, 1.2); ring(cx(), cy(), '#7dd3fc', Math.max(W, H) * 0.6, 0.9, 4); });
+    } else if (M === 700) {
+      every(0, 7.6, 0.045, () => { if (Math.random() < k) ember(); });
+      at(hit, () => { sparks(130, cx(), cy(), 820, GOLD, 200, 1.6); ring(cx(), cy(), '#fde68a', Math.max(W, H) * 0.8, 0.9, 8); });
+      at(hit + 0.15, () => ring(cx(), cy(), '#f59e0b', Math.max(W, H) * 0.7, 1.1, 4));
+      [0.45, 0.95, 1.4, 2.0, 2.45, 3.0, 3.5, 4.1, 4.5, 5.2, 5.9].forEach(t => at(hit + t, () => firework(GOLD)));
+      at(hit + 3.5, () => { confetti(50, 0, H, -1.05, 0.4, 1250, GOLD); confetti(50, W, H, -2.09, 0.4, 1250, GOLD); });
+    } else {
+      for (let i = 0; i < 90 * k; i++) star(false);
+      every(0, hit, 0.03, () => { star(true); star(true); });
+      at(hit, () => { sparks(150, cx(), cy(), 1000, PRISM, 140, 1.7); ring(cx(), cy(), '#ffffff', Math.max(W, H) * 0.9, 0.8, 10); });
+      at(hit + 0.12, () => ring(cx(), cy(), '#fde047', Math.max(W, H) * 0.8, 1.0, 6));
+      at(hit + 0.26, () => ring(cx(), cy(), '#f472b6', Math.max(W, H) * 0.75, 1.2, 4));
+      at(hit + 0.4, () => ring(cx(), cy(), '#67e8f9', Math.max(W, H) * 0.7, 1.4, 3));
+      every(hit + 0.5, 9.6, 0.42, () => firework(PRISM));
+      every(hit + 0.9, 9.4, 0.05, () => { if (Math.random() < k) rain(['#fde047', '#fbbf24', '#fff7d6']); });
+      at(hit + 0.6, () => { confetti(60, 0, H, -1.05, 0.4, 1300, PRISM); confetti(60, W, H, -2.09, 0.4, 1300, PRISM); });
+      // finale, in time with the last horns
+      at(hit + 3.8, () => { for (let i = 0; i < 5; i++) firework(PRISM); ring(cx(), cy(), '#ffffff', Math.max(W, H) * 0.9, 0.9, 10); ring(cx(), cy(), '#fde047', Math.max(W, H) * 0.75, 1.2, 5); confetti(80, 0, H, -1.05, 0.45, 1400, PRISM); confetti(80, W, H, -2.09, 0.45, 1400, PRISM); });
+      at(hit + 4.6, () => { for (let i = 0; i < 4; i++) firework(PRISM); sparks(120, cx(), cy(), 900, PRISM, 140, 1.6); });
+    }
+    EV.sort((a, b) => a.t - b.t);
+
+    let last = performance.now(), evI = 0, warp = 0;
+    const frame = now => {
+      if (C.done) return;
+      const t = (now - C.t0) / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now;
+      while (evI < EV.length && EV[evI].t <= t) { EV[evI].fn(); evI++; }
+      // count the money up just after the hit
+      if (amtEl && !amtEl._done) { const q = Math.max(0, Math.min(1, (t - hit - 0.6) / 1.0)), e = 1 - Math.pow(1 - q, 3); amtEl.textContent = '+' + bonusTaka(gained * e); if (q >= 1) amtEl._done = true; }
+      if (M === 800) warp = t < hit ? 0.15 + Math.pow(t / hit, 3) * 3.2 : Math.max(0.05, warp * 0.94);
+      g.clearRect(0, 0, W, H);
+      for (let i = P.length - 1; i >= 0; i--) {
+        const p = P[i]; p.life += dt;
+        const q = p.life / p.max;
+        if (q >= 1) { P.splice(i, 1); continue; }
+        if (p.k === 'c' || p.k === 'e' || p.k === 's' || p.k === 'd') {
+          p.vy += p.g * dt; if (p.dr !== 1) { p.vx *= p.dr; p.vy *= p.dr; }
+          p.x += p.vx * dt; p.y += p.vy * dt;
+          if (p.y > H + 60 || p.x < -80 || p.x > W + 80) { P.splice(i, 1); continue; }
+        }
+        if (p.k === 'c') {
+          p.r += p.vr * dt;
+          g.globalAlpha = q > 0.8 ? (1 - q) * 5 : 1; g.fillStyle = p.c;
+          g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.scale(1, Math.cos(p.life * 9 + p.w)); g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore();
+        } else if (p.k === 'e') {
+          p.r += p.vr * dt; g.globalAlpha = q > 0.85 ? (1 - q) * 6.6 : 1;
+          g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.font = p.s + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.ch, 0, 0); g.restore();
+        } else if (p.k === 's') {
+          g.globalAlpha = 1 - q; g.strokeStyle = p.c; g.lineWidth = p.w; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 0.05, p.y - p.vy * 0.05); g.stroke();
+        } else if (p.k === 'd') {
+          p.x += Math.sin(p.life * 3 + p.wob) * 18 * dt;
+          g.globalAlpha = Math.sin(q * 3.1416) * 0.9; g.fillStyle = p.c;
+          g.beginPath(); g.arc(p.x, p.y, p.w, 0, 6.283); g.fill();
+        } else if (p.k === 'r') {
+          const e = 1 - Math.pow(1 - q, 3);
+          g.globalAlpha = (1 - q) * 0.9; g.strokeStyle = p.c; g.lineWidth = p.w * (1 - q) + 1;
+          g.beginPath(); g.arc(p.x, p.y, p.R * e, 0, 6.283); g.stroke();
+        } else if (p.k === 'b') {
+          g.globalAlpha = (1 - q) * (Math.random() < 0.8 ? 1 : 0.3); g.strokeStyle = p.c; g.lineWidth = 2.5; g.lineJoin = 'round';
+          g.beginPath(); p.pts.forEach((pt, j) => j ? g.lineTo(pt[0], pt[1]) : g.moveTo(pt[0], pt[1])); g.stroke();
+          g.globalAlpha *= 0.35; g.lineWidth = 8; g.stroke();
+        } else if (p.k === 'w') {
+          const d0 = p.d; p.d += p.d * p.v * warp * dt * 2.2 + 14 * warp * dt;
+          const lim = Math.max(W, H) * 0.75;
+          if (p.d > lim) { if (t < hit) { p.d = rnd(4, 40); p.a = rnd(0, 6.283); } else { P.splice(i, 1); continue; } }
+          const ca = Math.cos(p.a), sa = Math.sin(p.a), tail = Math.max(1.5, (p.d - d0) * 3.5);
+          g.globalAlpha = Math.min(1, p.d / 160) * (t > hit ? 0.55 : 1); g.strokeStyle = p.c; g.lineWidth = Math.min(2.4, 0.6 + p.d / 260); g.lineCap = 'round';
+          g.beginPath(); g.moveTo(cx() + ca * p.d, cy() + sa * p.d); g.lineTo(cx() + ca * (p.d - tail), cy() + sa * (p.d - tail)); g.stroke();
+        } else if (p.k === 'n') {
+          p.y += p.vy * dt; if (p.y > H + 40) { P.splice(i, 1); continue; }
+          g.globalAlpha = 0.75; g.strokeStyle = p.c; g.lineWidth = 2; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x, p.y - p.len); g.stroke();
+        }
+      }
+      g.globalAlpha = 1;
+      C.raf = requestAnimationFrame(frame);
+    };
+    C.raf = requestAnimationFrame(frame);
+  }
+
+  // ---------- when to celebrate ----------
+  // Once per milestone, per editor, per period. We remember the highest milestone already celebrated.
+  const BONUS_SEEN_PREFIX = 'ars_bonus_seen_v1:';
+  const _bonusSeenMem = {};
+  let _bonusTimer = 0, _bonusGiftEl = null;
+  function bonusSeenGet(name, pk) {
+    const key = BONUS_SEEN_PREFIX + pk + ':' + name;
+    let v = _bonusSeenMem[key] || 0;
+    try { v = Math.max(v, Number(localStorage.getItem(key)) || 0); } catch (e) {}
+    return v;
+  }
+  function bonusSeenSet(name, pk, milestone) {
+    const key = BONUS_SEEN_PREFIX + pk + ':' + name;
+    _bonusSeenMem[key] = Math.max(_bonusSeenMem[key] || 0, milestone);
+    try { localStorage.setItem(key, String(_bonusSeenMem[key])); } catch (e) {}
+  }
+  // The celebration that is owed right now (highest new milestone only), or null.
+  function bonusDueCelebration() {
+    if (!isEditor()) return null;
+    const pk = currentPeriodKey(), name = editorName();
+    const v = bonusViewFor(name, pk);
+    if (!v) return null;
+    const sealed = v.state === 'sealed', L = sealed ? v.ifWin : v.now;
+    const seen = bonusSeenGet(name, pk);
+    if (!L.reachedAt || L.reachedAt <= seen) return null;
+    return {
+      milestone: L.reachedAt, from: seen, name, pk, sealed, isWinning: v.state === 'winning',
+      gained: bonusGainBetween(seen, L.reachedAt, L.isWinning), total: L.total,
+      gainedIfNot: bonusGainBetween(seen, L.reachedAt, false), totalIfNot: v.ifNot.total
+    };
+  }
+  // True while the editor is in the middle of something: a celebration must wait.
+  function bonusUiBusy() {
+    if (document.hidden) return true;
+    const lo = document.getElementById('loadingOverlay');
+    if (lo && lo.style.display !== 'none') return true;
+    if (document.querySelector('.cell-input, .dropdown-menu, .mini-calendar, .modal-overlay.show, #paidCelebration')) return true;
+    const a = document.activeElement;
+    if (a && a !== document.body && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return true;
+    return false;
+  }
+  let _bonusStarting = false;
+  async function bonusStartDue(due) {
+    if (_bonusStarting) return;
+    _bonusStarting = true;
+    try {
+      await bonusLoadClip(due.milestone);
+      if (_bonusCeleb || !isEditor() || editorName() !== due.name) return;
+      bonusSeenSet(due.name, due.pk, due.milestone);
+      playMilestoneCelebration(due.milestone, due);
+    } finally { _bonusStarting = false; }
+  }
+
+  // ---------- results day: the losing team's screen ----------
+  // On the 16th, each losing-team editor gets this once. It has no mute or skip, and counts as seen only after it has played to the end.
+  const BONUS_LOST_PREFIX = 'ars_bonus_lost_v1:';
+  let _bonusLoss = null;
+  function bonusResultsDay() { return new Date().getDate() === 16; }
+  function bonusLossDue() {
+    if (!isEditor() || !bonusResultsDay()) return null;
+    const pk = currentPeriodKey(), v = bonusViewFor(editorName(), pk);
+    if (!v || v.state !== 'losing') return null;
+    const key = BONUS_LOST_PREFIX + pk + ':' + v.name;
+    if (_bonusSeenMem[key]) return null;
+    try { if (localStorage.getItem(key)) return null; } catch (e) {}
+    return { key, view: v };
+  }
+  function bonusShowLoss(due) {
+    if (_bonusLoss) return;
+    const v = due.view, el = document.createElement('div');
+    el.id = 'bonusLoss';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Monthly results');
+    el.innerHTML = `<div class="bl-gate"><div class="bl-ic">🥁</div><div class="bl-h">The results are in</div><button type="button" class="bl-btn">See the results</button></div>`;
+    document.body.appendChild(el);
+    const L = _bonusLoss = { el, sound: null };
+    L.onKey = e => { if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); } };
+    document.addEventListener('keydown', L.onKey, true);
+    bonusFetchClip('lose').catch(() => {});
+    const btn = el.querySelector('.bl-btn'); btn.focus();
+    btn.addEventListener('click', async () => {
+      btn.disabled = true; btn.textContent = 'Loading...';
+      const ac = bonusAudioCtx(true);
+      if (ac && ac.state !== 'running') { try { await Promise.race([ac.resume(), new Promise(ok => setTimeout(ok, 600))]); } catch (e) {} }
+      const buf = await bonusLoadClip('lose', 12000);
+      if (_bonusLoss !== L) return;
+      const secs = buf ? Math.ceil(buf.duration) : 8;        // no sound available: keep the screen short
+      const drops = Array.from({ length: 16 }, (_, i) => `<i style="left:${(i * 6.3 + 2).toFixed(1)}%;animation-delay:${(-(i * 0.73) % 5).toFixed(2)}s;font-size:${20 + (i * 7) % 18}px">${['😭', '💀', '🤡', '😂'][i % 4]}</i>`).join('');
+      el.classList.add('bl-on');
+      el.innerHTML = `<div class="bl-rain">${drops}</div><div class="bl-card"><div class="bl-ic">😭</div><div class="bl-h">Your team lost</div>
+        <div class="bl-score"><span>${escapeHtml(v.team.name)} <b>${bonusNum(v.team.points)}</b></span><span class="bl-riv">${escapeHtml(v.rival ? v.rival.name : '')} <b>${v.rival ? bonusNum(v.rival.points) : ''}</b></span></div>
+        <div class="bl-sub">Get your revenge next month.</div><div class="bl-bar"><span style="animation-duration:${secs}s"></span></div></div>`;
+      try { if (buf && ac) L.sound = bonusPlayClip(buf); } catch (e) {}
+      setTimeout(() => {
+        _bonusSeenMem[due.key] = 1;
+        try { localStorage.setItem(due.key, '1'); } catch (e) {}
+        document.removeEventListener('keydown', L.onKey, true);
+        if (L.sound) L.sound.stop();
+        el.remove(); _bonusLoss = null;
+      }, secs * 1000);
+    });
+  }
+  function bonusShowGift() {
+    if (_bonusGiftEl) return;
+    const b = _bonusGiftEl = document.createElement('button');
+    b.type = 'button'; b.id = 'bonusGift';
+    const d = bonusDueCelebration(); if (d) bonusFetchClip(d.milestone).catch(() => {});   // ready before the tap
+    b.innerHTML = '<span class="bg-ic">🎁</span><span>Tap to open your reward</span>';
+    b.addEventListener('click', bonusOpenGift);
+    document.body.appendChild(b);
+  }
+  function bonusHideGift() { if (_bonusGiftEl) { _bonusGiftEl.remove(); _bonusGiftEl = null; } }
+  // The tap is the "user gesture" browsers need, so it starts the sound and the celebration together.
+  async function bonusOpenGift() {
+    bonusHideGift();
+    const due = bonusDueCelebration();
+    if (!due) return;
+    const c = bonusAudioCtx(true);
+    if (c && c.state !== 'running') { try { await Promise.race([c.resume(), new Promise(r => setTimeout(r, 400))]); } catch (e) {} }
+    if (_bonusCeleb) return;
+    await bonusStartDue(due);
+  }
+  // Runs after every render and on a slow timer (so it also catches points that arrive while a cell or pop-up was open).
+  function bonusCelebrationTick() {
+    if (!_bonusTimer) _bonusTimer = setInterval(bonusCelebrationTick, 1500);
+    const app = document.getElementById('mainApp');
+    if (!isEditor() || !app || app.style.display === 'none') { bonusHideGift(); return; }
+    if (_bonusCeleb || _bonusLoss || _bonusStarting) return;
+    // keep the box itself fresh too (it only touches its own DOM, and only when a value changed)
+    if (currentPage === 'crm') { try { renderBonusBox(); } catch (e) {} }
+    const due = bonusDueCelebration();
+    if (!due) {
+      bonusHideGift();
+      const loss = bonusUiBusy() ? null : bonusLossDue();
+      if (loss) bonusShowLoss(loss);
+      return;
+    }
+    if (_bonusGiftEl) return;                        // waiting for the tap; stays until it is opened
+    if (bonusAudioSupported() && !bonusAudioReady()) { bonusShowGift(); return; }   // never play it silently
+    if (bonusUiBusy()) return;
+    bonusStartDue(due);
   }
 
   // Data loads only after a login the database accepted. Returns false (and saves nothing) if loading failed.
