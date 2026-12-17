@@ -3270,6 +3270,7 @@
     if (!allowed[role].includes(startPage)) startPage = 'crm';
     switchPage(startPage);
     startAutoRefresh();
+    queueRaceBonusSync();
     maybeAutoBackupOnPeriodStart();
   }
   function toggleSidebar() { /* icon-only sidebar — no toggle needed */ }
@@ -3314,8 +3315,14 @@
     const snap = rosterSnapshotFor(pk);
     return snap && snap.teams ? snap.teams : data.teams;
   }
+  // People who are no longer on the team but have projects in this month: they stay visible there.
+  function departedEditors(pk) {
+    const here = new Set(allEditors()), out = new Set();
+    (data.rows || []).forEach(r => { if ((r.period || currentPeriodKey()) === pk && r.editor && !isFreelanceRow(r) && !here.has(r.editor)) out.add(r.editor); });
+    return [...out];
+  }
   function individualsFor(pk) {
-    if (pk === currentPeriodKey()) return (data.individuals || []);
+    if (pk === currentPeriodKey()) return [...(data.individuals || []), ...departedEditors(pk)];
     const snap = rosterSnapshotFor(pk);
     return snap && snap.individuals ? snap.individuals : (data.individuals || []);
   }
@@ -5649,6 +5656,13 @@
       data.teams.forEach(t => { const i = t.members.indexOf(oldName); if (i>=0) t.members[i]=newName; if (t.leader===oldName) t.leader=newName; });
       if (data.individuals) { const i = data.individuals.indexOf(oldName); if (i>=0) data.individuals[i]=newName; }
       data.rows.forEach(r => { if (r.editor === oldName) r.editor = newName; });
+      const sal = raceSalaryRow(currentPeriodKey(), oldName); if (sal) sal.name = newName;
+      (data.defaultSalaries || []).forEach(d => { if (raceNameMatch(oldName, d.name)) d.name = newName; });
+      Object.values((data.rates || {})._raceBonus || {}).forEach(m => { if (oldName in m) { m[newName] = m[oldName]; delete m[oldName]; } });
+      Object.values(data.rosterHistory || {}).forEach(h => {
+        (h.teams || []).forEach(t => { t.members = (t.members || []).map(n => n === oldName ? newName : n); if (t.leader === oldName) t.leader = newName; });
+        h.individuals = (h.individuals || []).map(n => n === oldName ? newName : n);
+      });
       // Rename account too
       const acct = (data.editorAccounts || []).find(a => a.name === oldName);
       if (acct) acct.name = newName;
@@ -6274,6 +6288,69 @@
     pks.forEach(pk => { if (syncFardinBonus(pk)) changed = true; });
     return changed;
   }
+  // ===== Bonus Race -> salary sheet =====
+  // Once a month has ended, each team editor's final bonus goes into their Bonus cell for that month.
+  // What was auto-added is remembered in rates._raceBonus, so typed amounts are kept and nothing is added twice.
+  const RACE_SALARY_NAMES = { rayhan: ['raihan'], biplob: ['biplop'], sifat: ['shifat'] };   // same people, spelled differently on the salary sheet
+  function raceNameMatch(editor, sheetName) {
+    const e = String(editor || '').trim().toLowerCase(), n = String(sheetName || '').trim().toLowerCase();
+    return n === e || (RACE_SALARY_NAMES[e] || []).includes(n);
+  }
+  function raceSalaryRow(pk, editor) {
+    const rows = (data.expenses[pk] || []).filter(e => e.type === 'salary' && (e.salaryKind || 'salary') === 'salary');
+    return rows.find(e => raceNameMatch(editor, e.name)) || rows.find(e => e.id === salaryRowId(pk, editor));   // the id still matches if you retype the name
+  }
+  function salaryRowId(pk, name) { return 'e_sal_' + pk + '_' + String(name).trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '_'); }
+  function raceAutoAmount(pk, row) {
+    const map = ((data.rates || {})._raceBonus || {})[pk] || {};
+    const ed = Object.keys(map).find(n => map[n] && raceSalaryRow(pk, n) === row);
+    return ed ? map[ed] : 0;
+  }
+  function syncRaceBonus(pk) {
+    const st = bonusStandings(pk), due = {};
+    teamsFor(pk).forEach(t => (t.members || []).forEach(n => { if (!isFreelanceName(n)) due[n] = bonusFor(st.editorPoints[n] || 0, st.winnerId === t.id).total; }));
+    const applied = { ...(((data.rates || {})._raceBonus || {})[pk] || {}) };
+    let changed = false;
+    new Set([...Object.keys(due), ...Object.keys(applied)]).forEach(n => {
+      const was = Number(applied[n]) || 0, now = due[n] || 0;
+      if (was === now) return;
+      let row = raceSalaryRow(pk, n);
+      if (was && (!row || (Number(row.bonus) || 0) < was)) return;     // you deleted or lowered it by hand: leave it alone
+      if (!row) {
+        const d = startingSalary(n, pk);
+        row = { id: salaryRowId(pk, n), name: d.name, usd: null, taka: d.taka,
+                notes: d.notes, type: 'salary', salaryKind: 'salary', bonus: null, createdAt: new Date().toISOString() };
+        if (!data.expenses[pk]) data.expenses[pk] = [];
+        data.expenses[pk].push(row);
+      }
+      row.bonus = ((Number(row.bonus) || 0) - was + now) || null;
+      applied[n] = now;
+      changed = true;
+    });
+    if (changed) { if (!data.rates) data.rates = {}; data.rates._raceBonus = { ...(data.rates._raceBonus || {}), [pk]: applied }; }
+    return changed;
+  }
+  // Only the full admin login (the others do not see all the data), and only for finished months.
+  function syncRaceBonuses() {
+    if (!isAdmin() || foodOnlyMode() || leadsOnlyMode() || pmOnlyMode()) return false;
+    const cur = currentPeriodKey();
+    if (data.lastRolloverFor !== cur) return false;                   // the month has not been closed yet
+    const months = new Set((data.rows || []).map(r => r.period).filter(pk => pk && pk >= BONUS_START_PERIOD && pk < cur));
+    let changed = false;
+    months.forEach(pk => { if (syncRaceBonus(pk)) changed = true; });
+    return changed;
+  }
+  // Waits for other open tabs' changes to finish arriving before it checks.
+  let _raceSyncTimer = 0;
+  function queueRaceBonusSync() {
+    clearTimeout(_raceSyncTimer);
+    _raceSyncTimer = setTimeout(async () => {
+      if (isSaving || pendingSave || document.querySelector('.cell-input')) { queueRaceBonusSync(); return; }
+      if (!isAdmin() || foodOnlyMode() || leadsOnlyMode() || pmOnlyMode()) return;
+      try { await ensureSalaries(currentPeriodKey()); if (syncRaceBonuses()) { await saveData(); renderAll(); } } catch (e) { console.error('Bonus to salary failed:', e); }
+    }, 3000);
+  }
+
   function periodFinancials(pk) {
     pk = pk || activePeriodKey();
     const sr = monthRate(pk);
@@ -7136,8 +7213,8 @@
     if (tip) { tip.classList.remove('visible'); setTimeout(() => { if (!tip.classList.contains('visible')) tip.style.display = 'none'; }, 200); }
   }
 
-  // Take a removed team member off the salary sheet: the monthly template and this
-  // pay period onward. Past periods' salary rows and all revenue rows are left alone.
+  // Someone left the team: they are not added to the salary sheet from next month.
+  // This month's row and every past month stay exactly as they are.
   function dropFromSalaries(name) {
     const key = (name || '').trim().toLowerCase();
     if (!key) return false;
@@ -7147,7 +7224,7 @@
     if (kept.length !== defs.length) { data.defaultSalaries = kept; changed = true; }
     const cur = currentPeriodKey();
     Object.keys(data.expenses || {}).forEach(pk => {
-      if (pk < cur) return;
+      if (pk <= cur) return;
       const list = data.expenses[pk] || [];
       const left = list.filter(e => !(e.type === 'salary' && (e.salaryKind || 'salary') === 'salary' && (e.name || '').trim().toLowerCase() === key));
       if (left.length !== list.length) { data.expenses[pk] = left; changed = true; }
@@ -7161,27 +7238,40 @@
       (data.editorAccounts || []).some(a => (a.name || '').trim().toLowerCase() === key);
   }
 
+  // The salary a person starts the month with: the fixed list first, else what they got in their latest month.
+  function startingSalary(name, pk) {
+    const def = (data.defaultSalaries || []).find(d => raceNameMatch(name, d.name));
+    if (def) return { name: def.name, taka: def.taka, notes: '' };
+    for (const k of Object.keys(data.expenses || {}).filter(k => k < pk).sort().reverse()) {
+      const row = raceSalaryRow(k, name);
+      if (row && Number(row.taka)) return { name: row.name, taka: Number(row.taka), notes: 'Same as ' + MONTH_NAMES[Number(k.split('-')[1]) - 1] };
+    }
+    return { name, taka: null, notes: '' };
+  }
   let _salarySeeding = false;
+  // This month's sheet = the fixed salary list + everyone on the team. Only the current month is ever filled in.
   async function ensureSalaries(pk) {
-    if (_salarySeeding) return;
+    if (_salarySeeding || pk !== currentPeriodKey()) return;
     if (!data.expenses[pk]) data.expenses[pk] = [];
     const list = data.expenses[pk];
-    const existing = new Set(list.filter(e => e.type === 'salary' && e.salaryKind === 'salary').map(e => (e.name||'').trim().toLowerCase()));
-    const defs = data.defaultSalaries || DEFAULT_DATA.defaultSalaries;
-    if (!defs || !defs.length) return;
-    const toAdd = defs.filter(d => !existing.has(d.name.trim().toLowerCase()));
+    const isSalary = e => e.type === 'salary' && (e.salaryKind || 'salary') === 'salary';
+    const binned = (data.expenseBin || []).filter(e => e.period === pk && isSalary(e));      // a row you deleted stays deleted
+    const toAdd = [];
+    [...(data.defaultSalaries || []).map(d => d.name), ...allEditors().filter(n => !isFreelanceName(n))].forEach(n => {
+      const same = e => raceNameMatch(n, e.name) || raceNameMatch(e.name, n);
+      if (!list.some(e => e.id === salaryRowId(pk, n) || (isSalary(e) && same(e))) && !binned.some(e => e.id === salaryRowId(pk, n) || same(e)) && !toAdd.some(same)) toAdd.push({ ...startingSalary(n, pk), id: salaryRowId(pk, n) });
+    });
     if (!toAdd.length) return;
     _salarySeeding = true;
-    toAdd.forEach(d => {
-      list.push({
-        id: 'e_'+Date.now()+'_'+Math.floor(Math.random()*10000),
-        name: d.name, usd: null, taka: d.taka, notes: '',
+    try {
+      toAdd.forEach(d => list.push({
+        id: d.id,
+        name: d.name, usd: null, taka: d.taka, notes: d.notes,
         type: 'salary', salaryKind: 'salary',
         createdAt: new Date().toISOString()
-      });
-    });
-    await saveData();
-    _salarySeeding = false;
+      }));
+      await saveData();
+    } finally { _salarySeeding = false; }
   }
 
   let financeView = 'overview';
@@ -7297,6 +7387,7 @@
     }
     document.getElementById('finChartContainer').style.display = '';
     if (syncAllFardinBonuses()) saveData();
+    queueRaceBonusSync();
     ensureSalaries(pk);
     renderFinChart();
 
@@ -7491,7 +7582,7 @@
             return `<tr>
               <td><div class="exp-cell ${e.name?'':'empty'}" onclick="editExpense(event,'${e.id}','name')">${e.name?escapeHtml(e.name):'Name'}</div>${e.createdAt?`<div style="font-size:9px;color:var(--text-muted);opacity:0.6;padding:0 8px">${fmtTS(e.createdAt)}</div>`:''}</td>
               <td><div class="exp-cell" onclick="editExpense(event,'${e.id}','taka')">${tk?`<span style="color:var(--green-bright)">৳ ${tk.toLocaleString()}</span>`:'৳ 0'}</div></td>
-              <td><div class="exp-cell" onclick="editExpense(event,'${e.id}','bonus')" style="cursor:pointer;flex-direction:column;align-items:flex-start;gap:1px"><span style="${bnColor};font-weight:600">${bn ? bnPrefix + '৳ ' + Math.abs(bn).toLocaleString() : '—'}</span>${(e === fardinSalaryRow(pk) && Number(((data.rates||{})._fardinComm||{})[pk])) ? `<span style="font-size:9px;color:var(--text-muted)">incl. ৳${Number(data.rates._fardinComm[pk]).toLocaleString()} Fiverr 2%</span>` : ''}</div></td>
+              <td><div class="exp-cell" onclick="editExpense(event,'${e.id}','bonus')" style="cursor:pointer;flex-direction:column;align-items:flex-start;gap:1px"><span style="${bnColor};font-weight:600">${bn ? bnPrefix + '৳ ' + Math.abs(bn).toLocaleString() : '—'}</span>${(e === fardinSalaryRow(pk) && Number(((data.rates||{})._fardinComm||{})[pk])) ? `<span style="font-size:9px;color:var(--text-muted)">incl. ৳${Number(data.rates._fardinComm[pk]).toLocaleString()} Fiverr 2%</span>` : ''}${raceAutoAmount(pk, e) ? `<span style="font-size:9px;color:var(--text-muted)">auto ৳${raceAutoAmount(pk, e).toLocaleString()}</span>` : ''}</div></td>
               <td><div class="exp-cell">${usd?`<span class="exp-amount">$${usd.toLocaleString()}</span>`:'$0'}</div></td>
               <td><div class="exp-cell ${e.notes?'':'empty'}" onclick="editExpense(event,'${e.id}','notes')">${e.notes?escapeHtml(e.notes):'—'}</div></td>
               <td style="text-align:center"><span class="exp-del" onclick="deleteExpense('${e.id}')">🗑</span></td>
@@ -8449,11 +8540,9 @@
     const name = acct.name;
     const curPk = currentPeriodKey();
     const curRows = data.rows.filter(r => r.editor === name && r.period === curPk);
-    const msg = `${name}'s account will be removed.${curRows.length ? ` Their ${curRows.length} row${curRows.length===1?'':'s'} in this month will be un-assigned.` : ''} Past month data stays intact. This can be undone with Ctrl+Z.`;
+    const msg = `${name}'s account will be removed.${curRows.length ? ` Their ${curRows.length} project${curRows.length===1?'':'s'} this month stay, so you can give unfinished ones to someone else.` : ''} They stay on this month\'s salary sheet and are left out from next month. Past month data stays intact. This can be undone with Ctrl+Z.`;
     showConfirm(`Delete ${name}?`, msg, 'Delete', async () => {
       pushUndo();
-      // Only un-assign current-period rows; past rows keep their editor for history
-      curRows.forEach(r => { r.editor = null; });
       // Snapshot current roster before removing, so this period's leaderboard is preserved
       await snapshotRosterFor(curPk);
       // Remove from teams and individuals (affects future months only; past months use snapshots)
@@ -8650,10 +8739,11 @@
       // Lock in the roster for the just-ended (previous) period, so its leaderboard
       // won't change if we shuffle team members going forward.
       if (!data.rosterHistory) data.rosterHistory = {};
-      if (!data.rosterHistory[prev]) {
+      // The saved copy for `prev` dates from the start of that month; if it has only just ended, the live list is the true final one.
+      if (!data.rosterHistory[prev] || data.lastRolloverFor === prev) {
         data.rosterHistory[prev] = {
           teams: JSON.parse(JSON.stringify(data.teams || [])),
-          individuals: [...(data.individuals || [])],
+          individuals: [...(data.individuals || []), ...departedEditors(prev)],
           snapshotAt: new Date().toISOString(),
         };
       }
